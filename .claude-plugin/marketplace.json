@@ -1,0 +1,5 @@
+{
+  "name": "voice-team-local",
+  "owner": { "name": "Jitendra" },
+  "plugins": [ { "name": "voice-team", "source": "./", "description": "Voice coding team: seven agents, seven voices." } ]
+}

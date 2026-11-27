@@ -1,0 +1,2 @@
+[console_scripts]
+voice-team = voice_team.cli:main

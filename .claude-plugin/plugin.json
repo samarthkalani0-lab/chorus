@@ -1,0 +1,26 @@
+{
+  "name": "voice-team",
+  "version": "0.1.0",
+  "description": "A team of seven coding agents you talk to by voice. Each agent answers in its own voice, hands off out loud, and stops when you call it by name. Local Kokoro TTS + Whisper STT, optional cloud voices, Hinglish support.",
+  "author": {
+    "name": "Jitendra"
+  },
+  "keywords": [
+    "voice",
+    "tts",
+    "stt",
+    "agents",
+    "hinglish",
+    "kokoro",
+    "whisper"
+  ],
+  "mcpServers": {
+    "voice": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/run-server.sh",
+      "args": [],
+      "env": {
+        "VOICE_TEAM_PLUGIN_ROOT": "${CLAUDE_PLUGIN_ROOT}"
+      }
+    }
+  }
+}

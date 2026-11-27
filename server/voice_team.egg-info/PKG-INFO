@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: voice-team
+Version: 0.1.0
+Summary: Voice MCP server for the voice-team Claude Code plugin
+Requires-Python: >=3.10
+Requires-Dist: mcp<2,>=1.2
+Requires-Dist: numpy
+Requires-Dist: soundfile
+Requires-Dist: sounddevice
+Requires-Dist: kokoro-onnx>=0.4
+Requires-Dist: faster-whisper>=1.0
+Provides-Extra: ptt
+Requires-Dist: pynput; extra == "ptt"

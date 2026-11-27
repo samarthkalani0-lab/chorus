@@ -1,0 +1,26 @@
+[project]
+name = "voice-team"
+version = "0.1.0"
+description = "Voice MCP server for the voice-team Claude Code plugin"
+requires-python = ">=3.10"
+dependencies = [
+  "mcp>=1.2,<2",
+  "numpy",
+  "soundfile",
+  "sounddevice",
+  "kokoro-onnx>=0.4",
+  "faster-whisper>=1.0",
+]
+
+[project.optional-dependencies]
+ptt = ["pynput"]
+
+[project.scripts]
+voice-team = "voice_team.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["voice_team"]

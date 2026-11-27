@@ -1,0 +1,9 @@
+mcp<2,>=1.2
+numpy
+soundfile
+sounddevice
+kokoro-onnx>=0.4
+faster-whisper>=1.0
+
+[ptt]
+pynput
