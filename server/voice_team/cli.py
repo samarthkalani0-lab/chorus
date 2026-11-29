@@ -87,8 +87,23 @@ def _doctor():
     except Exception as e:
         print(ok(False), "audio:", e, "(macOS: brew install portaudio; allow mic for your terminal)")
     m = config.MODELS_DIR
-    print(ok((m / "kokoro-v1.0.int8.onnx").exists()), "kokoro model in", m, "(downloads on first speak)")
-    print(ok((m / "whisper").exists()), "whisper model (downloads on first listen)")
+    cfg = config.load()
+    # Download the voice and speech models now, so the first time you talk to the team is instant.
+    print("   getting voice + speech models ready (first time only, about 2-3 minutes)...", flush=True)
+    try:
+        from . import tts as tts_mod
+
+        tts_mod.make(cfg).synth("lead", "Ready.")
+        print(ok(True), "voices ready")
+    except Exception as e:
+        print(ok(False), "voices:", e)
+    try:
+        from . import stt as stt_mod
+
+        stt_mod.make(cfg)
+        print(ok(True), "speech recognition ready")
+    except Exception as e:
+        print(ok(False), "speech recognition:", e)
     for k in ("OPENAI_API_KEY", "ELEVENLABS_API_KEY", "SARVAM_API_KEY"):
         print(ok(bool(os.environ.get(k))), k, "(optional)")
     try:

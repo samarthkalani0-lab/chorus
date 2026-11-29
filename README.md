@@ -46,9 +46,12 @@ Needs Python 3.10+ on macOS or Linux. [uv](https://docs.astral.sh/uv/) is option
 
 ```bash
 git clone <this repo> chorus && cd chorus
-bin/chorus doctor                  # first run sets up ~/.voice-team/venv
-bin/chorus preview                 # downloads Kokoro (~120 MB, checksum-verified) and plays all seven voices
+bin/chorus doctor                  # first run sets up ~/.voice-team/venv and downloads the models
+bin/chorus preview                 # plays all seven voices
 ```
+
+> **First run takes 2 to 3 minutes.** `doctor` downloads the voice model (Kokoro, ~120 MB, checksum-verified)
+> and the speech model (Whisper, ~140 MB) once. After that, Chorus starts and replies instantly.
 
 ### Claude Code
 
