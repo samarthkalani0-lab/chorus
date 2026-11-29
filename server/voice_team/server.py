@@ -95,7 +95,32 @@ def listen(max_seconds: float = 0) -> str:
         return json.dumps({"heard": "", "intent": "silence"})
     cmd = parse_command(heard)
     _apply(cmd)
-    return json.dumps({"heard": heard, "to": cmd["to"], "intent": cmd["intent"]}, ensure_ascii=False)
+    _ack(cmd)
+    return json.dumps({"heard": heard, "to": cmd["to"], "intent": cmd["intent"], "acknowledged": True},
+                      ensure_ascii=False)
+
+
+ACKS = {
+    "en": ["Got it.", "On it.", "Okay, working on it.", "Sure, give me a moment.", "Heard you."],
+    "hinglish": ["Haan, samajh gaya.", "Theek hai, kaam shuru.", "Got it, abhi karte hain.", "Okay, ek second."],
+}
+_ack_i = [0]
+
+
+def _ack(cmd: dict, who: str = "lead") -> None:
+    """Say a tiny line right after hearing the user, so silence never feels like lag."""
+    if not CFG.get("ack", True):
+        return
+    if cmd.get("intent") == "stop":
+        line = "Okay, stopping." if CFG.get("language") == "en" else "Theek hai, ruk gaye."
+    else:
+        pool = ACKS["en" if CFG.get("language") == "en" else "hinglish"]
+        line = pool[_ack_i[0] % len(pool)]
+        _ack_i[0] += 1
+    try:
+        speaker().say(who, line, wait=False)
+    except Exception:
+        pass
 
 
 def _apply(cmd: dict) -> None:
@@ -207,7 +232,12 @@ def main():
     if CFG.get("ears", True):  # always-on mic: talk to agents while they work
         from . import ears
         (config.CONTROL_DIR / "lead_listening").unlink(missing_ok=True)
-        threading.Thread(target=lambda: _safe(lambda: ears.run(CFG)), daemon=True).start()
+        def heard(cmd):
+            names = [a for a in cmd.get("to", []) if a not in ("lead", "all")]
+            _ack(cmd, names[0] if len(names) == 1 else "lead")
+            if cmd.get("intent") == "stop":
+                speaker().stop()
+        threading.Thread(target=lambda: _safe(lambda: ears.run(CFG, on_heard=heard)), daemon=True).start()
     st = CFG.get("stage", {})
     if st.get("enabled"):
         stage.add_root(events.project_root(os.getcwd()))

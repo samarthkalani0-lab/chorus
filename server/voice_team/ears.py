@@ -20,10 +20,10 @@ def busy() -> bool:
     return (CONTROL_DIR / "speaking").exists() or (CONTROL_DIR / "lead_listening").exists()
 
 
-def handle(heard: str) -> str:
+def handle(heard: str, cmd: dict | None = None) -> str:
     from .text import parse_command
 
-    cmd = parse_command(heard)
+    cmd = cmd or parse_command(heard)
     names = [a for a in cmd["to"] if a not in ("lead", "all")]
     targets = names or list(AGENTS[1:])
     if cmd["intent"] == "stop":
@@ -44,22 +44,34 @@ def handle(heard: str) -> str:
     return result
 
 
-def run(cfg: dict, log=_log) -> None:
+def run(cfg: dict, log=_log, on_heard=None) -> None:
     from . import audio, stt
 
     CONTROL_DIR.mkdir(parents=True, exist_ok=True)
     ear = stt.make(cfg)
+    speaking = CONTROL_DIR / "speaking"
     log("listening all the time. Say an agent's name first.")
     while True:
         try:
-            while busy():
+            # Keep listening even while an agent talks, so you can interrupt. While a voice is playing
+            # we only act on stop commands ("coder, ruko"), so the agents' own words can't trigger anything else.
+            while (CONTROL_DIR / "lead_listening").exists():
                 time.sleep(0.2)
+            talking = speaking.exists()
             clip = audio.record(cfg)
-            if busy():
+            talking = talking or speaking.exists()
+            if (CONTROL_DIR / "lead_listening").exists():
                 continue
             heard = (ear.transcribe(clip) or "").strip()
-            if len(heard) >= 3:
-                log(f"{handle(heard)}: {heard}")
+            if len(heard) < 3:
+                continue
+            from .text import parse_command
+            cmd = parse_command(heard)
+            if talking and cmd["intent"] != "stop":
+                continue
+            log(f"{handle(heard, cmd)}: {heard}")
+            if on_heard:
+                on_heard(cmd)
         except KeyboardInterrupt:
             return
         except Exception as e:
