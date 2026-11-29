@@ -40,7 +40,7 @@ DEFAULTS = {
     "stt": {
         "engine": "whisper",     # whisper (local faster-whisper) | sarvam | none
         "model": "small",        # tiny | base | small | medium | large-v3 (medium+ for Hindi)
-        "silence_seconds": 1.2,
+        "silence_seconds": 0.8,
         "max_seconds": 30,
         "energy_threshold": 0.012,
         "input_mode": "vad",     # vad (talk, pause to finish) | ptt (hold key, needs pynput)
