@@ -39,8 +39,8 @@ DEFAULTS = {
     "language": "en",            # en | hinglish | hi
     "stt": {
         "engine": "whisper",     # whisper (local faster-whisper) | sarvam | none
-        "model": "small",        # tiny | base | small | medium | large-v3 (medium+ for Hindi)
-        "silence_seconds": 0.8,
+        "model": "auto",         # auto (base.en for English, small for Hindi) | tiny | base | small | medium | large-v3
+        "silence_seconds": 0.6,
         "max_seconds": 30,
         "energy_threshold": 0.012,
         "input_mode": "vad",     # vad (talk, pause to finish) | ptt (hold key, needs pynput)

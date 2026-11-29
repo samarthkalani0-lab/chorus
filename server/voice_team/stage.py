@@ -156,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(b": ping\n\n")
                     self.wfile.flush()
                     last_ping = time.time()
-                time.sleep(0.15)
+                time.sleep(0.04)
         except (BrokenPipeError, ConnectionResetError):
             return
 

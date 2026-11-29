@@ -39,18 +39,20 @@
   .tabbar { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); font: 13px "JetBrains Mono", ui-monospace, monospace; color: #fff; background: var(--panel2); }
   .tabbar .who { margin-left: auto; color: var(--dim); font-family: Inter, sans-serif; }
   #codewrap { position: relative; overflow: hidden; }
-  #code { font-variant-ligatures: none; position: absolute; left: 0; right: 0; top: 0; transition: transform .7s cubic-bezier(.2,.8,.2,1); font: 14px/var(--lh) "JetBrains Mono", ui-monospace, Menlo, monospace; padding: 10px 0 200px; }
+  #code { font-variant-ligatures: none; position: absolute; left: 0; right: 0; top: 0; transition: transform .35s cubic-bezier(.2,.8,.2,1); font: 14px/var(--lh) "JetBrains Mono", ui-monospace, Menlo, monospace; padding: 10px 0 200px; }
   .ln { display: flex; height: var(--lh); white-space: pre; transition: background .6s; }
   .ln .n { width: 56px; text-align: right; padding-right: 16px; color: #4b5366; flex: none; }
   .ln .t { color: #d6dbe6; overflow: hidden; }
   .ln.hl { background: color-mix(in srgb, var(--c) 18%, transparent); box-shadow: inset 3px 0 0 var(--c); }
   .kw { color: #c792ea } .str { color: #c3e88d } .com { color: #5f6b85; font-style: italic } .num { color: #f78c6c } .fn { color: #82aaff }
-  .cursor { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transition: transform .75s cubic-bezier(.2,.8,.2,1), opacity .4s; will-change: transform; }
+  .cursor { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .25s; will-change: transform; }
   .cursor svg { display: block; filter: drop-shadow(0 2px 6px #0008); }
   .cursor .tag { position: absolute; left: 16px; top: 16px; padding: 4px 10px; border-radius: 8px 8px 8px 2px; background: var(--c); color: #0b0b0b; font: 600 12px/1.2 Inter, sans-serif; white-space: nowrap; box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 45%, transparent); }
   .cursor .tag em { font-style: normal; font-weight: 500; opacity: .75; margin-left: 4px; }
   .cursor.typing .tag::after { content: "▍"; margin-left: 4px; animation: blink .7s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0 } }
+  .ln.ghost { background: color-mix(in srgb, var(--c) 14%, transparent); box-shadow: inset 3px 0 0 var(--c); }
+  .bubble.you { --c: #ff9f1c; }
   #voices { overflow: hidden; display: flex; flex-direction: column; }
   #feed { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
   .bubble { border-radius: 14px; padding: 10px 12px; background: var(--panel2); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); animation: pop .45s cubic-bezier(.2,.9,.3,1.2); }
@@ -90,7 +92,7 @@
 <script>
 const AGENTS = ["lead","planner","coder","reviewer","tester","security","docs"];
 const VERB = { read: "reading", edit: "editing", write: "writing", search: "searching", run: "running" };
-const css = (a) => `var(--${a})`;
+const css = (a) => a === "you" ? "#ff9f1c" : `var(--${a})`;
 const $ = (id) => document.getElementById(id);
 const state = { root: null, files: [], marks: {}, cur: null, lines: [], pos: {}, agentFile: {}, lastAgent: null };
 
@@ -204,10 +206,13 @@ async function onFocus(ev, quick) {
   const row = $("L" + (ev.line || 1));
   if (row && ev.action !== "read") { row.style.setProperty("--c", css(a)); row.classList.add("hl"); }
   placeCursors();
-  await loadTree();
+  loadTree();
+  if ((ev.action === "edit" || ev.action === "write") && ev.text) {
+    await typeIn(ev);  // type the new code in live, in the agent's colour, while the edit lands
+  }
   if (ev.action === "edit" || ev.action === "write") {
     clearTimeout(fileTimer);
-    fileTimer = setTimeout(async () => {  // the hook fires before the edit lands; show the result
+    fileTimer = setTimeout(async () => {  // show the real file once the edit has landed
       if (state.cur !== ev.file) return;
       await openFile(ev.file);
       const n = ev.text ? Math.max(1, ev.text.split("\n").length) : 1;
@@ -215,8 +220,47 @@ async function onFocus(ev, quick) {
         const rw = $("L" + ((ev.line || 1) + k)); if (rw) { rw.style.setProperty("--c", css(a)); rw.classList.add("hl"); }
       }
       scrollTo(ev.line || 1); placeCursors(); loadTree();
-    }, 1200);
+    }, 150);
   }
+}
+
+// Live typing: the agent's new code appears character by character at its cursor (60 fps).
+let typingRun = 0;
+function typeIn(ev) {
+  const run = ++typingRun;
+  const a = ev.agent, start = ev.line || 1;
+  const text = ev.text.replace(/\t/g, "    ");
+  const total = text.length, ms = Math.min(1400, Math.max(250, total * 6));
+  const code = $("code");
+  const anchor = $("L" + start);
+  const box = document.createElement("div");
+  if (anchor) anchor.before(box); else code.appendChild(box);
+  const cur = $("c-" + a);
+  return new Promise((done) => {
+    const t0 = performance.now();
+    function frame(now) {
+      if (run !== typingRun) { box.remove(); return done(); }
+      const n = Math.min(total, Math.ceil(total * (now - t0) / ms));
+      const lines = text.slice(0, n).split("\n");
+      box.innerHTML = lines.map((l, i) => `<div class="ln ghost" style="--c:${css(a)}"><span class="n">+</span><span class="t">${hilite(l) || " "}</span></div>`).join("");
+      const off = -parseFloat((code.style.transform.match(/-?[\d.]+/) || [0])[0]) || 0;
+      const y = 10 + (start - 1 + lines.length - 1) * lh() - off + 4;
+      const x = 64 + Math.min(lines[lines.length - 1].length, 70) * 8.4 + 6;
+      if (cur) { cur.style.transition = "transform .06s linear"; cur.style.opacity = 1; cur.style.transform = `translate(${x}px, ${y}px)`; }
+      if (n < total) requestAnimationFrame(frame);
+      else { if (cur) cur.style.transition = ""; setTimeout(() => { box.remove(); done(); }, 120); }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+function onHeard(ev, quick) {
+  const b = document.createElement("div");
+  b.className = "bubble you";
+  b.style.setProperty("--c", "#ff9f1c");
+  b.innerHTML = `<div class="h">🎙 you</div><div class="b">${esc(ev.text || "")}</div>`;
+  const feed = $("feed"); feed.prepend(b);
+  while (feed.children.length > 7) feed.lastChild.remove();
 }
 
 function onSpeak(ev, quick) {
@@ -237,9 +281,11 @@ async function pump() {
   if (busy) return; busy = true;
   while (queue.length) {
     const ev = queue.shift();
-    const quick = !!ev.backlog;
+    const stale = ev.kind === "focus" && queue.some((q) => q.kind === "focus" && q.agent === ev.agent);
+    const quick = !!ev.backlog || stale;
     if (ev.kind === "focus") await onFocus(ev, quick);
     else if (ev.kind === "speak") onSpeak(ev, quick);
+    else if (ev.kind === "heard") onHeard(ev, quick);
   }
   busy = false;
 }

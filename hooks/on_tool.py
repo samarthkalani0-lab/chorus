@@ -29,12 +29,12 @@ if tool == "Read" and f:
     emit(agent, "focus", action="read", file=f, line=int(ti.get("offset") or 1), root=root)
 elif tool == "Edit" and f:
     emit(agent, "focus", action="edit", file=f, line=line_of(f, ti.get("old_string", "")) or 1, root=root,
-         text=(ti.get("new_string") or "")[:400])
+         text=(ti.get("new_string") or "")[:1500])
 elif tool == "MultiEdit" and f:
     first = (ti.get("edits") or [{}])[0]
     emit(agent, "focus", action="edit", file=f, line=line_of(f, first.get("old_string", "")) or 1, root=root)
 elif tool in ("Write", "NotebookEdit") and f:
-    emit(agent, "focus", action="write", file=f, line=1, root=root, text=(ti.get("content") or "")[:400])
+    emit(agent, "focus", action="write", file=f, line=1, root=root, text=(ti.get("content") or "")[:1500])
 elif tool in ("Grep", "Glob"):
     emit(agent, "focus", action="search", file=ti.get("path"), text=ti.get("pattern"), root=root)
 elif tool == "Bash":

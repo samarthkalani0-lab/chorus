@@ -30,6 +30,19 @@ except Exception as e:  # PortAudio missing: still allow synth-to-file / tests
 
 # ---------- control files ----------
 
+def _sentences(text: str) -> list[str]:
+    """Split into sentences, merging tiny ones so speech doesn't sound choppy."""
+    import re
+    raw = [p.strip() for p in re.split(r"(?<=[.!?।])\s+", text or "") if p.strip()]
+    out: list[str] = []
+    for p in raw:
+        if out and (len(out[-1].split()) < 4 or len(p.split()) < 3):
+            out[-1] += " " + p
+        else:
+            out.append(p)
+    return out or [text or ""]
+
+
 def halted(agent: str) -> bool:
     return (CONTROL_DIR / f"halt_{agent}").exists() or (CONTROL_DIR / "halt_all").exists()
 
@@ -123,21 +136,35 @@ class Speaker:
                 sd.stop()
 
     def _worker(self):
+        """Speak sentence by sentence: the first sentence starts playing as soon as it is
+        synthesized, and the next one is synthesized while the current one plays."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        pool = ThreadPoolExecutor(max_workers=1)
         while True:
             agent, text, done = self.q.get()
             try:
                 if halted(agent) and agent != "lead":
                     continue
-                audio, sr = self.tts.synth(agent, text)
-                if self.cfg.get("earcons"):
-                    audio = np.concatenate([earcon(agent, sr), audio])
+                parts = _sentences(text)
                 self.stop_evt.clear()
                 self.speaking = agent
                 (CONTROL_DIR / "speaking").write_text(agent)  # lets `chorus ears` ignore our own voices
                 self.last_said[agent] = text
-                _record(agent, text, audio, sr)
-                emit(agent, "speak", text=text, seconds=round(len(audio) / sr, 2))
-                self._play(audio, sr)
+                emit(agent, "speak", text=text, seconds=round(len(text.split()) / 2.6, 2))
+                nxt = pool.submit(self.tts.synth, agent, parts[0])
+                for i in range(len(parts)):
+                    audio, sr = nxt.result()
+                    if i + 1 < len(parts):
+                        nxt = pool.submit(self.tts.synth, agent, parts[i + 1])
+                    if i == 0 and self.cfg.get("earcons"):
+                        audio = np.concatenate([earcon(agent, sr), audio])
+                    if self.stop_evt.is_set():
+                        break
+                    _record(agent, parts[i], audio, sr)
+                    self._play(audio, sr)
+                    if self.stop_evt.is_set():
+                        break
             except Exception as e:
                 log(f"speak failed for {agent}: {e}")
             finally:
@@ -155,7 +182,7 @@ class Speaker:
         start = time.time()
         mon = BargeIn(self.cfg) if self.cfg.get("barge_in") else None
         try:
-            while time.time() - start < dur + 0.1:
+            while time.time() - start < dur + 0.02:
                 if self.stop_evt.is_set() or (mon and mon.triggered):
                     sd.stop()
                     break

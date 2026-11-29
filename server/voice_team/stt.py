@@ -26,7 +26,10 @@ class WhisperSTT:
         from faster_whisper import WhisperModel
 
         self.lang = cfg["language"]
-        self.model = WhisperModel(cfg["stt"]["model"], device="auto", compute_type="int8",
+        name = cfg["stt"]["model"]
+        if name == "auto":  # English: small and fast. Hindi/Hinglish needs the bigger model.
+            name = "base.en" if cfg["language"] == "en" else "small"
+        self.model = WhisperModel(name, device="auto", compute_type="int8", cpu_threads=os.cpu_count() or 4,
                                   download_root=str(MODELS_DIR / "whisper"))
 
     def transcribe(self, audio: np.ndarray) -> str:
@@ -34,7 +37,8 @@ class WhisperSTT:
             return ""
         lang = {"en": "en", "hi": "hi"}.get(self.lang)  # hinglish: auto-detect per utterance
         prompt = EN_PROMPT if self.lang == "en" else HINGLISH_PROMPT
-        segs, _ = self.model.transcribe(audio, language=lang, initial_prompt=prompt, vad_filter=True, beam_size=1)
+        segs, _ = self.model.transcribe(audio, language=lang, initial_prompt=prompt, vad_filter=True, beam_size=1,
+                                        without_timestamps=True, condition_on_previous_text=False)
         return " ".join(s.text.strip() for s in segs).strip()
 
 

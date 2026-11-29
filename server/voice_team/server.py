@@ -228,7 +228,7 @@ def open_stage() -> str:
 
 
 def main():
-    threading.Thread(target=lambda: _safe(speaker), daemon=True).start()  # warm TTS in background
+    threading.Thread(target=lambda: _safe(_warm), daemon=True).start()  # warm TTS + STT in background
     if CFG.get("ears", True):  # always-on mic: talk to agents while they work
         from . import ears
         (config.CONTROL_DIR / "lead_listening").unlink(missing_ok=True)
@@ -243,6 +243,15 @@ def main():
         stage.add_root(events.project_root(os.getcwd()))
         _safe(lambda: stage.start(st.get("port", 7788), open_browser=st.get("open_browser", True)))
     mcp.run()
+
+
+def _warm():
+    sp = speaker()
+    try:
+        sp.tts.synth("lead", "Ready.")  # first synth is slow (model load + JIT); do it now, silently
+    except Exception as e:
+        log(f"tts warm-up: {e}")
+    stt()
 
 
 def _safe(fn):
