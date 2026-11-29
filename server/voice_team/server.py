@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 
 from mcp.server.fastmcp import FastMCP
 
@@ -98,6 +99,75 @@ def listen(max_seconds: float = 0) -> str:
     _ack(cmd)
     return json.dumps({"heard": heard, "to": cmd["to"], "intent": cmd["intent"], "acknowledged": True},
                       ensure_ascii=False)
+
+
+BYE = ("goodbye", "good bye", "bye chorus", "that's all", "that is all", "we're done", "we are done",
+       "stop listening", "go to sleep", "bas itna hi", "bas itna", "alvida", "chalo bye")
+SESSION = config.CONTROL_DIR / "voice_session"
+
+
+@mcp.tool()
+def wait_for_voice(max_minutes: float = 5) -> str:
+    """Voice mode idle state: wait (up to max_minutes) until the user starts talking, then record
+    until they pause and transcribe. Call this whenever you have nothing left to do, instead of
+    ending your turn, so the user can always just talk to you. Returns JSON like listen():
+    heard, to, intent (message | stop | resume | silence | end). intent end = the user said
+    goodbye: say bye in one line and finish; voice mode is off until /chorus:start again."""
+    sp = speaker()
+    while sp.speaking or not sp.q.empty():
+        threading.Event().wait(0.1)
+    try:
+        engine = stt()
+    except Exception as e:
+        SESSION.unlink(missing_ok=True)
+        return json.dumps({"heard": "", "intent": "end", "error": f"speech recognition failed to load: {e}"})
+    if engine is None:
+        SESSION.unlink(missing_ok=True)
+        return json.dumps({"heard": "", "intent": "end", "error": "stt disabled"})
+    flag = config.CONTROL_DIR / "lead_listening"
+    deadline = time.time() + max(0.5, max_minutes) * 60
+    heard = ""
+    try:
+        flag.write_text("1")
+        while time.time() < deadline and not heard:
+            pcm = audio.record(CFG, None, wait_seconds=min(60, max(1, deadline - time.time())))
+            if pcm.size:
+                heard = (engine.transcribe(pcm) or "").strip()
+                if len(heard) < 3:
+                    heard = ""
+    except Exception as e:
+        SESSION.unlink(missing_ok=True)
+        return json.dumps({"heard": "", "intent": "end", "error": str(e)})
+    finally:
+        flag.unlink(missing_ok=True)
+    if not heard:
+        n = int(_read(config.CONTROL_DIR / "idle_waits") or 0) + 1
+        (config.CONTROL_DIR / "idle_waits").write_text(str(n))
+        if n >= 12:  # an hour of quiet: stop holding the session open
+            SESSION.unlink(missing_ok=True)
+            return json.dumps({"heard": "", "intent": "end", "note": "no one spoke for an hour; voice mode paused"})
+        return json.dumps({"heard": "", "intent": "silence", "note": "still waiting; call wait_for_voice again"})
+    (config.CONTROL_DIR / "idle_waits").unlink(missing_ok=True)
+    try:
+        events.emit("lead", "heard", text=heard)
+    except Exception:
+        pass
+    low = heard.lower()
+    if any(b in low for b in BYE):
+        SESSION.unlink(missing_ok=True)
+        return json.dumps({"heard": heard, "intent": "end"}, ensure_ascii=False)
+    cmd = parse_command(heard)
+    _apply(cmd)
+    _ack(cmd)
+    return json.dumps({"heard": heard, "to": cmd["to"], "intent": cmd["intent"], "acknowledged": True},
+                      ensure_ascii=False)
+
+
+def _read(p):
+    try:
+        return p.read_text().strip()
+    except OSError:
+        return ""
 
 
 ACKS = {

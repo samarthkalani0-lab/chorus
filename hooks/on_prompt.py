@@ -23,6 +23,14 @@ prompt = data.get("prompt", "")
 CONTROL_DIR.mkdir(parents=True, exist_ok=True)
 (CONTROL_DIR / "stop_audio").write_text(str(time.time()))
 
+# /chorus:start turns on voice mode for this Claude session (the Stop hook keeps the Lead listening).
+if "chorus:start" in prompt or "voice-team:start" in prompt:
+    if "--type" in prompt:
+        (CONTROL_DIR / "voice_session").unlink(missing_ok=True)
+    else:
+        (CONTROL_DIR / "voice_session").write_text(str(data.get("session_id", "")))
+        (CONTROL_DIR / "idle_waits").unlink(missing_ok=True)
+
 cmd = parse_command(prompt)
 note = ""
 if cmd["intent"] == "stop":

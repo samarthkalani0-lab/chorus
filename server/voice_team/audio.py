@@ -238,7 +238,7 @@ class BargeIn:
 
 # ---------- recorder ----------
 
-def record(cfg: dict, max_seconds: float | None = None) -> np.ndarray:
+def record(cfg: dict, max_seconds: float | None = None, wait_seconds: float = 12) -> np.ndarray:
     """Record 16 kHz mono. VAD mode: starts on speech, ends after a pause.
     PTT mode: records while the push-to-talk key is held (pip install pynput; on macOS grant
     your terminal Accessibility + Input Monitoring permission)."""
@@ -252,10 +252,13 @@ def record(cfg: dict, max_seconds: float | None = None) -> np.ndarray:
     thr, need_silence = s["energy_threshold"], s["silence_seconds"]
     chunks, started, quiet, t0 = [], False, 0.0, time.time()
     with sd.InputStream(channels=1, samplerate=sr, blocksize=block, dtype="float32") as st:
-        while time.time() - t0 < max_seconds:
+        t_speech = None
+        while t_speech is None or time.time() - t_speech < max_seconds:
             data, _ = st.read(block)
             rms = float(np.sqrt(np.mean(data ** 2)))
             if rms > thr:
+                if not started:
+                    t_speech = time.time()
                 started, quiet = True, 0.0
             elif started:
                 quiet += block / sr
@@ -263,7 +266,7 @@ def record(cfg: dict, max_seconds: float | None = None) -> np.ndarray:
                 chunks.append(data[:, 0].copy())
                 if quiet >= need_silence:
                     break
-            elif time.time() - t0 > 12:  # nobody spoke
+            elif time.time() - t0 > wait_seconds:  # nobody spoke
                 break
     return np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
 
