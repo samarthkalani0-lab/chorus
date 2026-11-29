@@ -194,45 +194,10 @@ def main(argv=None):
 
 
 def _ears():
-    """Always-on mic: talk to the team while they work, no Enter needed.
-    "Coder, ruko" halts the coder; "Coder, add a streak counter" reaches the coder at its next check-in;
-    a line with no name goes to every working agent. Pauses while an agent is speaking."""
-    from . import audio, stt
-    from .text import parse_command
+    from . import ears
 
-    cfg = config.load()
-    ear = stt.make(cfg)
-    speaking = CONTROL_DIR / "speaking"
     print("Chorus is listening. Say an agent's name first. Ctrl+C to quit.")
-    while True:
-        try:
-            while speaking.exists():
-                time.sleep(0.2)
-            clip = audio.record(cfg)
-            if speaking.exists():
-                continue
-            heard = (ear.transcribe(clip) or "").strip()
-        except KeyboardInterrupt:
-            print("\nbye")
-            return
-        if len(heard) < 3:
-            continue
-        cmd = parse_command(heard)
-        names = [a for a in cmd["to"] if a != "lead"]
-        everyone = not names or "all" in cmd["to"]
-        targets = AGENTS[1:] if everyone else names
-        if cmd["intent"] == "stop":
-            for a in targets:
-                (CONTROL_DIR / f"halt_{a}").write_text("stopped by voice: " + heard)
-            (CONTROL_DIR / "stop_audio").write_text(str(time.time()))
-            print(f"[{time.strftime('%H:%M:%S')}] stop -> {', '.join(targets)}: {heard}")
-        else:
-            for a in targets:
-                (CONTROL_DIR / f"halt_{a}").unlink(missing_ok=True)
-                (CONTROL_DIR / f"msg_{a}").write_text(heard)
-            (CONTROL_DIR / "stop_audio").write_text(str(time.time()))
-            print(f"[{time.strftime('%H:%M:%S')}] to {', '.join(targets)}: {heard}")
-
+    ears.run(config.load(), log=lambda m: print(m, flush=True))
 
 if __name__ == "__main__":
     main()

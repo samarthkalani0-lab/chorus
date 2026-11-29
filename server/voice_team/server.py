@@ -82,7 +82,12 @@ def listen(max_seconds: float = 0) -> str:
     if engine is None:
         return json.dumps({"heard": "", "error": "stt disabled; type or dictate (Wispr Flow) instead"})
     try:
-        pcm = audio.record(CFG, max_seconds or None)
+        flag = config.CONTROL_DIR / "lead_listening"
+        flag.write_text("1")
+        try:
+            pcm = audio.record(CFG, max_seconds or None)
+        finally:
+            flag.unlink(missing_ok=True)
     except Exception as e:
         return json.dumps({"heard": "", "error": str(e)})
     heard = engine.transcribe(pcm)
@@ -199,6 +204,10 @@ def open_stage() -> str:
 
 def main():
     threading.Thread(target=lambda: _safe(speaker), daemon=True).start()  # warm TTS in background
+    if CFG.get("ears", True):  # always-on mic: talk to agents while they work
+        from . import ears
+        (config.CONTROL_DIR / "lead_listening").unlink(missing_ok=True)
+        threading.Thread(target=lambda: _safe(lambda: ears.run(CFG)), daemon=True).start()
     st = CFG.get("stage", {})
     if st.get("enabled"):
         stage.add_root(events.project_root(os.getcwd()))
