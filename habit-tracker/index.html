@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Habit tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <h1>Habits</h1>
+      <p class="today" id="today-label"></p>
+    </header>
+
+    <p class="banner" id="storage-warning" role="alert" hidden>
+      Your habits can't be saved in this browser right now, so changes may be lost when you close the page.
+    </p>
+
+    <form class="add-form" id="add-form" novalidate>
+      <label for="new-habit" class="visually-hidden">New habit</label>
+      <input id="new-habit" name="name" type="text" maxlength="60" autocomplete="off"
+             placeholder="New habit, e.g. Read 10 pages" aria-describedby="add-error">
+      <button type="submit" class="btn btn-primary">Add</button>
+      <p class="form-error" id="add-error" aria-live="polite"></p>
+    </form>
+
+    <p class="empty" id="empty-state" hidden>No habits yet. Add one above to start a streak.</p>
+    <ul class="habit-list" id="habit-list" aria-label="Your habits"></ul>
+  </main>
+  <noscript><p class="banner">This app needs JavaScript.</p></noscript>
+</body>
+</html>

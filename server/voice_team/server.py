@@ -139,6 +139,12 @@ def check_in(agent: str) -> str:
     Returns 'continue', or 'STOP: <reason>' meaning the user halted you: stop immediately,
     don't make more changes, and return a one-line summary of where you got to."""
     a = _agent(agent)
+    msg = config.CONTROL_DIR / f"msg_{a}"
+    if msg.exists() and not audio.halted(a):
+        said = msg.read_text()
+        msg.unlink(missing_ok=True)
+        return ("USER SAID TO YOU (by voice, just now): " + said + "\nSay one short line acknowledging it with "
+                "speak, then follow it before you continue.")
     if audio.halted(a):
         p = config.CONTROL_DIR / f"halt_{a}"
         return "STOP: " + (p.read_text() if p.exists() else "user stopped everyone")

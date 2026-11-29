@@ -133,6 +133,7 @@ class Speaker:
                     audio = np.concatenate([earcon(agent, sr), audio])
                 self.stop_evt.clear()
                 self.speaking = agent
+                (CONTROL_DIR / "speaking").write_text(agent)  # lets `chorus ears` ignore our own voices
                 self.last_said[agent] = text
                 _record(agent, text, audio, sr)
                 emit(agent, "speak", text=text, seconds=round(len(audio) / sr, 2))
@@ -141,6 +142,7 @@ class Speaker:
                 log(f"speak failed for {agent}: {e}")
             finally:
                 self.speaking = None
+                (CONTROL_DIR / "speaking").unlink(missing_ok=True)
                 done.set()
 
     def _play(self, audio: np.ndarray, sr: int):
