@@ -48,7 +48,7 @@ DEFAULTS = {
     },
     "earcons": True,             # short per-agent tone before an agent speaks
     "barge_in": False,           # stop speech when mic hears you (use headphones)
-    "cursor": True,              # show per-agent cursor marker on screen (terminal ANSI)
+    "cursor": True,              # prefix speak() results with a per-agent emoji marker
     "max_spoken_words": 45,
     "kokoro": {
         "model": "kokoro-v1.0.int8.onnx",

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import queue
-import sys
 import threading
 import time
 
@@ -56,16 +55,8 @@ def earcon(agent: str, sr: int = 24000) -> np.ndarray:
     return np.concatenate([blip(f1), blip(f2), np.zeros(int(sr * 0.08))]).astype(np.float32)
 
 
-# Per-agent cursor markers (ANSI terminal sequences), shown when cursor setting is True
-CURSOR_MARKERS = {
-    "lead": "\033[94m🟦\033[0m",      # bright blue square
-    "planner": "\033[92m🟩\033[0m",    # bright green square
-    "coder": "\033[93m🟨\033[0m",      # bright yellow square
-    "reviewer": "\033[95m🟪\033[0m",   # bright purple square
-    "tester": "\033[91m🟥\033[0m",     # bright red square
-    "security": "\033[96m🟦\033[0m",   # bright cyan square
-    "docs": "\033[93m🟧\033[0m",       # bright orange square
-}
+# Per-agent emoji markers; server.speak() prefixes its result with one when cursor is True
+CURSOR_MARKERS = {"lead": "🟦", "planner": "🟩", "coder": "🟨", "reviewer": "🟪", "tester": "🟥", "security": "⬜", "docs": "🟧"}
 
 
 # ---------- speaker ----------
@@ -117,8 +108,6 @@ class Speaker:
                 self.stop_evt.clear()
                 self.speaking = agent
                 self.last_said[agent] = text
-                if self.cfg.get("cursor"):
-                    self._show_cursor(agent)
                 self._play(audio, sr)
             except Exception as e:
                 log(f"speak failed for {agent}: {e}")
@@ -143,12 +132,6 @@ class Speaker:
             if mon:
                 mon.close()
 
-    def _show_cursor(self, agent: str) -> None:
-        """Show a per-agent cursor marker on screen using ANSI terminal sequences."""
-        marker = CURSOR_MARKERS.get(agent, "▶")
-        # Use carriage return to overwrite previous marker
-        sys.stdout.write(f"\r{marker}  ")
-        sys.stdout.flush()
 
     def _watch_control(self):
         flag = CONTROL_DIR / "stop_audio"

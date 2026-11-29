@@ -76,7 +76,7 @@ macOS will ask for microphone access for your terminal app the first time it lis
   Blend two voices with `"a:b:0.6"`.
 - `barge_in: true` stops an agent when the mic hears you talk over it. Use headphones, or the agent interrupts itself.
 - `input_mode: "ptt"` = hold right Option to talk (`pip install pynput`, and allow Accessibility + Input Monitoring).
-- `cursor: true` (default) shows a colored per-agent marker in the terminal when an agent speaks (e.g., 🟦 for lead, 🟩 for planner, 🟨 for coder). Set to `false` to disable.
+- `cursor: true` (default) prefixes each `speak()` tool result with a per-agent marker (e.g. "🟦 lead said: …"); nothing is written to stdout. Markers: lead 🟦, planner 🟩, coder 🟨, reviewer 🟪, tester 🟥, security ⬜, docs 🟧. Set to `false` to disable.
 
 ## How it's built
 

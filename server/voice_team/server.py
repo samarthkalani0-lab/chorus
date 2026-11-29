@@ -58,6 +58,8 @@ def speak(agent: str, text: str, wait: bool = False) -> str:
         return f"{a} is halted by the user; not speaking. Stop work and report to lead."
     line = speakable(text, CFG["max_spoken_words"])
     speaker().say(a, line, wait=wait)
+    if CFG.get("cursor"):
+        return f"{audio.CURSOR_MARKERS.get(a, '▶')} {a} said: {line}"
     return f"{a} said: {line}"
 
 
