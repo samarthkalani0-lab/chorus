@@ -26,6 +26,11 @@ from .config import MODELS_DIR
 from .text import has_devanagari
 
 KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+# SHA-256 of the official kokoro-onnx v1.0 release files; a download that doesn't match is thrown away.
+KOKORO_SHA256 = {
+    "kokoro-v1.0.int8.onnx": "6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb",
+    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+}
 
 
 def log(*a):
@@ -39,6 +44,17 @@ def _download(name: str) -> Path:
     log(f"downloading {name} (first run only)…")
     tmp = path.with_suffix(".part")
     urllib.request.urlretrieve(KOKORO_URL + name, tmp)
+    want = KOKORO_SHA256.get(name)
+    if want:
+        import hashlib
+
+        h = hashlib.sha256()
+        with open(tmp, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        if h.hexdigest() != want:
+            tmp.unlink(missing_ok=True)
+            raise RuntimeError(f"{name} failed its checksum check; not using it. Try again, or report it.")
     tmp.rename(path)
     return path
 

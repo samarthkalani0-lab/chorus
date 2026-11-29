@@ -9,13 +9,16 @@ reach the server without any IPC library:
 from __future__ import annotations
 
 import json
+import os
 import queue
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 
 from .config import AGENTS, CONTROL_DIR, EARCONS, INBOX_DIR
+from .events import emit
 from .tts import log
 
 try:
@@ -57,6 +60,29 @@ def earcon(agent: str, sr: int = 24000) -> np.ndarray:
 
 # Per-agent emoji markers; server.speak() prefixes its result with one when cursor is True
 CURSOR_MARKERS = {"lead": "🟦", "planner": "🟩", "coder": "🟨", "reviewer": "🟪", "tester": "🟥", "security": "⬜", "docs": "🟧"}
+
+
+# Demo recording: set VOICE_TEAM_RECORD_DIR to save every spoken line as a WAV plus a
+# timestamped log (handy for making demo videos with the real voices).
+RECORD_DIR = os.environ.get("VOICE_TEAM_RECORD_DIR")
+
+
+def _record(agent: str, text: str, audio: np.ndarray, sr: int) -> None:
+    if not RECORD_DIR:
+        return
+    try:
+        import soundfile as sf
+
+        d = Path(RECORD_DIR)
+        d.mkdir(parents=True, exist_ok=True)
+        t = time.time()
+        name = f"{t:.3f}_{agent}.wav"
+        sf.write(d / name, audio, sr)
+        with open(d / "lines.jsonl", "a") as f:
+            f.write(json.dumps({"t": t, "agent": agent, "text": text, "file": name,
+                                "seconds": round(len(audio) / sr, 3)}, ensure_ascii=False) + "\n")
+    except Exception as e:
+        log(f"record failed: {e}")
 
 
 # ---------- speaker ----------
@@ -108,6 +134,8 @@ class Speaker:
                 self.stop_evt.clear()
                 self.speaking = agent
                 self.last_said[agent] = text
+                _record(agent, text, audio, sr)
+                emit(agent, "speak", text=text, seconds=round(len(audio) / sr, 2))
                 self._play(audio, sr)
             except Exception as e:
                 log(f"speak failed for {agent}: {e}")
@@ -117,6 +145,8 @@ class Speaker:
 
     def _play(self, audio: np.ndarray, sr: int):
         if sd is None:
+            if RECORD_DIR:  # headless demo recording: keep real timing so lines don't overlap
+                time.sleep(len(audio) / sr)
             return
         sd.play(audio, sr)
         dur = len(audio) / sr

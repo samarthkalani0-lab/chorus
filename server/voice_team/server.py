@@ -8,6 +8,8 @@ Tools
   check_in(agent)           sub-agents call this between steps; returns STOP if the user halted them
   team_status()             who is halted, who spoke last and what they said
   set_language(language)    en | hinglish | hi (switches the voice table)
+  focus(agent, file, ...)   move an agent's cursor on the Stage view (any MCP client)
+  open_stage()              start the Stage view and return its URL
 """
 from __future__ import annotations
 
@@ -16,12 +18,14 @@ import threading
 
 from mcp.server.fastmcp import FastMCP
 
-from . import audio, config, stt as stt_mod, tts as tts_mod
+import os
+
+from . import audio, config, events, stage, stt as stt_mod, tts as tts_mod
 from .config import AGENTS
 from .text import parse_command, speakable
 from .tts import log
 
-mcp = FastMCP("voice-team")
+mcp = FastMCP("chorus")
 CFG = config.load()
 
 _state = {"tts": None, "stt": None, "speaker": None}
@@ -165,8 +169,34 @@ def set_language(language: str) -> str:
     return f"language set to {lang}"
 
 
+@mcp.tool()
+def focus(agent: str, file: str = "", action: str = "read", line: int = 1, note: str = "") -> str:
+    """Show where an agent is working on the Stage view (its coloured cursor moves there).
+    Call before reading, editing or running something. action: read | edit | write | search | run.
+    file: absolute path or path relative to the project. note: command or search text (optional).
+    Claude Code reports this automatically through a hook; other clients should call it."""
+    a = _agent(agent)
+    root = events.project_root(os.getcwd())
+    path = file if (not file or os.path.isabs(file)) else os.path.join(root, file)
+    stage.add_root(root)
+    events.emit(a, "focus", action=action, file=path or None, line=max(1, int(line or 1)), root=root, text=note or None)
+    return f"{a} cursor -> {action} {os.path.basename(path) if path else note}"
+
+
+@mcp.tool()
+def open_stage() -> str:
+    """Start the Stage view (live agent cursors + voices) and open it in the browser. Returns the URL."""
+    st = CFG.get("stage", {})
+    stage.add_root(events.project_root(os.getcwd()))
+    return "Stage: " + stage.start(st.get("port", 7788), open_browser=st.get("open_browser", True))
+
+
 def main():
     threading.Thread(target=lambda: _safe(speaker), daemon=True).start()  # warm TTS in background
+    st = CFG.get("stage", {})
+    if st.get("enabled"):
+        stage.add_root(events.project_root(os.getcwd()))
+        _safe(lambda: stage.start(st.get("port", 7788), open_browser=st.get("open_browser", True)))
     mcp.run()
 
 

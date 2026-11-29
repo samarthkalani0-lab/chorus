@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="${VOICE_TEAM_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 HOME_DIR="${VOICE_TEAM_HOME:-$HOME/.voice-team}"
 mkdir -p "$HOME_DIR"
+if [ -n "${VOICE_TEAM_PYTHON:-}" ]; then exec "$VOICE_TEAM_PYTHON" -m voice_team.server; fi
 if command -v uv >/dev/null 2>&1; then
   exec uv run --quiet --project "$ROOT/server" python -m voice_team.server
 fi

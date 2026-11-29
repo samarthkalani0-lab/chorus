@@ -1,17 +1,21 @@
 {
-  "name": "voice-team",
-  "version": "0.1.0",
-  "description": "A team of seven coding agents you talk to by voice. Each agent answers in its own voice, hands off out loud, and stops when you call it by name. Local Kokoro TTS + Whisper STT, optional cloud voices, Hinglish support.",
+  "name": "chorus",
+  "version": "0.2.0",
+  "description": "Chorus: a team of seven coding agents you talk to by voice. Each answers in its own voice, hands off out loud, stops when you call it by name, and shows its own live cursor on Stage. Local Kokoro TTS + Whisper STT, Hinglish support. Also works in Cursor, Codex, Gemini CLI and VS Code via MCP.",
   "author": {
     "name": "Jitendra"
   },
   "keywords": [
-    "voice",
-    "tts",
-    "stt",
     "agents",
+    "chorus",
+    "cursor",
     "hinglish",
     "kokoro",
+    "mcp",
+    "multi-agent",
+    "stt",
+    "tts",
+    "voice",
     "whisper"
   ],
   "mcpServers": {
@@ -22,5 +26,6 @@
         "VOICE_TEAM_PLUGIN_ROOT": "${CLAUDE_PLUGIN_ROOT}"
       }
     }
-  }
+  },
+  "license": "MIT"
 }

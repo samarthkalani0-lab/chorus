@@ -1,61 +1,95 @@
-# voice-team (rough draft v0.1)
+# Chorus
 
-A Claude Code plugin: a team of seven coding agents you **talk to**, and that **talk back, each in its own voice**.
-Runs locally in your terminal. Coding first, not a personal assistant.
+**Your coding team, out loud.** Seven AI coding agents you talk to by voice. Each one answers in its own
+voice, hands off to the next out loud, stops when you call it by name, and has its own live cursor so you
+can watch where it's working.
 
-| Agent | Job | English voice (Kokoro) | Hinglish voice (Kokoro) |
+![Chorus building an expense splitter: live cursors on Stage, the terminal, and the agents' spoken lines](samples/chorus-demo.gif)
+
+*A real run, sped up 3×: one sentence in, the team plans, codes, tests, reviews, secures and documents an
+expense splitter, with 16 passing tests.*
+
+| Agent | Job | English voice | Hinglish voice |
 |---|---|---|---|
 | Lead (main session) | runs the team, routes your requests, speaks summaries | af_heart | hf_alpha |
 | Planner | breaks work into steps, read-only | bm_george | hm_omega |
 | Coder | writes and fixes code | am_michael | hm_psi |
 | Reviewer | reviews the diff, read-only | bf_emma | hf_beta |
 | Tester | runs and writes tests | am_puck | hm_psi + am_puck blend |
-| Security | secrets, injection, auth, deps, read-only | am_onyx | hm_omega + am_onyx blend |
+| Security | secrets, injection, auth, dependencies, read-only | am_onyx | hm_omega + am_onyx blend |
 | Docs | README, comments, changelog | af_nova | hf_beta + af_nova blend |
 
-**On "Kokoro only has one voice":** it doesn't. Kokoro v1.0 ships 54 voices in one 28 MB file (American, British,
-Hindi, Japanese…). Only 4 are Hindi, so in Hinglish mode three agents use a blend of a Hindi and an English voice
-plus a different speed. Each agent also plays a short two-note "earcon" before speaking, so you know who is about
-to talk. Hear them: `samples/team-voices-english.mp3`, `samples/team-voices-hinglish.mp3`.
+Voices come from [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), which ships 54 voices and runs
+locally. Hear them: [English](samples/team-voices-english.mp3) · [Hinglish](samples/team-voices-hinglish.mp3).
 
 ## What it does
 
-- **Hands-free loop**: `/voice-team` makes the main session the Lead. It listens (talk, then pause), routes to the
-  right agent, and speaks back a one or two sentence summary. Code and paths are never read aloud.
-- **Spoken handoffs**: "Planner, break this down." → "Planner here, reading the auth code." → "Planner done, four steps."
-- **Interrupt by name**: say "tester, stop" / "coder ruko" / "sab log bas karo". Speech cuts out at once, and the agent
-  gets STOP at its next `check_in` (agents check in before every edit or test run). "tester, continue" resumes.
-  From another terminal: `bin/voice-team stop tester`.
-- **Works with dictation too**: `/voice-team --type` if you'd rather hold a key and dictate with Wispr Flow or
-  Claude Code's own voice input. A hook still catches "tester, stop" in what you dictate, and cuts the current speaker
-  the moment you send anything.
-- **Hinglish**: `/voice-team --hinglish` or `/voice-lang hinglish`. Agents speak like an Indian dev standup
-  ("Tests पास हो गए, दो warnings हैं"). Whisper is prompted with code-mixed examples so it keeps your mix.
-- **Says when it's blocked**: when Claude Code waits for a permission, Lead says "I need your go-ahead on screen."
-- **Engines**: Kokoro (local, default) · macOS `say` (zero download fallback) · OpenAI · ElevenLabs · Sarvam (best
-  for Hindi). STT: faster-whisper (local, default) or Sarvam.
+- **Hands-free loop.** `/chorus:start` makes your session the Lead. Talk, pause, and Lead sends the work to
+  the right agent. Each agent says when it starts and gives a one-line summary when it's done. Code and file
+  paths are never read aloud.
+- **Interrupt by name.** "Tester, stop", "coder ruko" or "sab log bas karo" cuts the voice at once, and the
+  agent stops before its next step. "Tester, continue" brings it back. From another terminal:
+  `bin/chorus stop tester`.
+- **Stage: live cursors.** A local page where every agent has its own coloured cursor on the file and line it
+  is reading or editing, with a feed of what each one says. See [Stage](#stage-live-cursors).
+- **Hinglish.** `/chorus:start --hinglish`. Agents talk like an Indian dev standup ("Tests पास हो गए, दो
+  warnings हैं"), and Whisper is primed to keep your Hindi-English mix.
+- **Dictation works too.** `/chorus:start --type` if you'd rather dictate with Wispr Flow or Claude Code's
+  own voice input. "Tester, stop" still works in what you dictate.
+- **Speaks up when blocked.** When the app needs your permission, Lead says so out loud.
+- **Voice engines.** Kokoro (local, default), macOS `say` (no download), or OpenAI, ElevenLabs and Sarvam
+  (best for Hindi) with your own API key. Speech-to-text: faster-whisper (local) or Sarvam.
 
-## Install (Mac)
+## Install
 
-Needs Python 3.10+. [uv](https://docs.astral.sh/uv/) is optional but makes the first start faster.
+Needs Python 3.10+ on macOS or Linux. [uv](https://docs.astral.sh/uv/) is optional but makes setup faster.
 
 ```bash
-cd ~/Downloads/voice-team
-bin/voice-team doctor                 # first run creates ~/.voice-team/venv
-bin/voice-team preview                # downloads Kokoro (~120 MB) once, then every agent introduces itself
-bin/voice-team preview --lang hinglish
-
-# try it in Claude Code without installing:
-claude --plugin-dir ~/Downloads/voice-team
-# or install it properly:
-#   /plugin marketplace add ~/Downloads/voice-team
-#   /plugin install voice-team@voice-team-local
+git clone <this repo> chorus && cd chorus
+bin/chorus doctor                  # first run sets up ~/.voice-team/venv
+bin/chorus preview                 # downloads Kokoro (~120 MB, checksum-verified) and plays all seven voices
 ```
 
-In Claude Code: `/voice-team`, `/voice-team --hinglish add a login page`, `/voice-stop tester`, `/voice-preview`, `/voice-lang en`.
+### Claude Code
 
-macOS will ask for microphone access for your terminal app the first time it listens. The Whisper model
-(`small`, ~460 MB) downloads on first listen. For Hindi-heavy speech set `"stt": {"model": "medium"}`.
+```bash
+claude --plugin-dir /path/to/chorus          # try it without installing
+# or install it:
+#   /plugin marketplace add /path/to/chorus
+#   /plugin install chorus@chorus-local
+```
+
+Commands: `/chorus:start`, `/chorus:start --hinglish add a login page`, `/chorus:stop tester`,
+`/chorus:stage`, `/chorus:preview`, `/chorus:lang en`.
+
+### Cursor, VS Code, Codex, Gemini CLI, Windsurf, Zed, Claude Desktop
+
+Chorus's voice server is a standard MCP server, so any app that supports MCP can use it:
+
+```bash
+bin/chorus setup cursor      # or: vscode | codex | gemini | windsurf | zed | claude-desktop
+```
+
+It prints the exact config to paste. Then copy [`AGENTS.md`](AGENTS.md) into your project: it's the team
+rules any app can follow. If the app has no sub-agents, one assistant plays all seven roles.
+
+macOS asks for microphone access the first time Chorus listens. The Whisper model (`small`, ~460 MB)
+downloads on first listen; for Hindi-heavy speech set `"stt": {"model": "medium"}`.
+
+## Stage: live cursors
+
+Turn it on with `"stage": {"enabled": true}` in `~/.voice-team/config.json`, or type `/chorus:stage`. It opens
+http://127.0.0.1:7788 with:
+
+- one coloured cursor per agent that moves to the file and line it's reading or editing,
+- edited lines lit up in that agent's colour,
+- a terminal strip showing who is running what,
+- a Voices feed of every spoken line, and a team bar showing who is doing what.
+
+In Claude Code a hook reports every read, edit and command automatically. Other apps report through the
+`focus` tool, and a file watcher catches anything else. Run it on its own with `bin/chorus stage` in any
+project. Stage only listens on 127.0.0.1, only serves files inside your project, and rejects requests from
+other hostnames.
 
 ## Settings: `~/.voice-team/config.json`
 
@@ -65,43 +99,50 @@ macOS will ask for microphone access for your terminal app the first time it lis
   "language": "hinglish",
   "earcons": true,
   "barge_in": false,
-  "cursor": true,
+  "stage": { "enabled": true, "port": 7788, "open_browser": true },
   "stt": { "model": "small", "input_mode": "vad", "silence_seconds": 1.2 }
 }
 ```
 
-- Cloud voices: `"engine": "sarvam"` + `SARVAM_API_KEY` (7 bulbul speakers mapped), `"openai"` + `OPENAI_API_KEY`,
-  `"elevenlabs"` + `ELEVENLABS_API_KEY` and voice IDs under `elevenlabs.voices`.
+- Cloud voices: `"engine": "sarvam"` + `SARVAM_API_KEY` (seven bulbul speakers mapped), `"openai"` +
+  `OPENAI_API_KEY`, or `"elevenlabs"` + `ELEVENLABS_API_KEY` with voice IDs under `elevenlabs.voices`.
 - Change any agent's voice: `"kokoro": {"voices": {"en": {"tester": {"voice": "am_fenrir", "speed": 1.1}}}}`.
   Blend two voices with `"a:b:0.6"`.
-- `barge_in: true` stops an agent when the mic hears you talk over it. Use headphones, or the agent interrupts itself.
-- `input_mode: "ptt"` = hold right Option to talk (`pip install pynput`, and allow Accessibility + Input Monitoring).
-- `cursor: true` (default) prefixes each `speak()` tool result with a per-agent marker (e.g. "🟦 lead said: …"); nothing is written to stdout. Markers: lead 🟦, planner 🟩, coder 🟨, reviewer 🟪, tester 🟥, security ⬜, docs 🟧. Set to `false` to disable.
+- `barge_in: true` stops an agent when the mic hears you talk over it. Use headphones.
+- `input_mode: "ptt"` = hold right Option to talk (`pip install pynput`, then allow Accessibility and Input
+  Monitoring).
+- `cursor: true` (default) prefixes each `speak()` result with the agent's marker, e.g. "🟦 lead said: …".
+- `VOICE_TEAM_RECORD_DIR=/some/folder` saves every spoken line as a WAV plus a timestamped `lines.jsonl`
+  (handy for demo videos).
 
 ## How it's built
 
 ```
-.claude-plugin/plugin.json      plugin manifest (+ marketplace.json for local install)
-(plugin.json also starts the voice MCP server via bin/run-server.sh)
-agents/*.md                     planner, coder, reviewer, tester, security, docs (+ voice rules)
-commands/voice-team.md          turns the main session into Lead and runs the voice loop
-commands/voice-{stop,preview,lang}.md
-hooks/on_prompt.py              UserPromptSubmit: cut speech, catch "X, stop" in typed/dictated prompts
-hooks/on_notification.py        Notification: Lead says when Claude needs permission
-server/voice_team/server.py     MCP tools: speak, listen, converse, stop, resume, check_in, team_status, set_language
+.claude-plugin/plugin.json      plugin manifest; also starts the voice MCP server (bin/run-server.sh)
+agents/*.md                     planner, coder, reviewer, tester, security, docs
+commands/start.md               turns the main session into Lead and runs the voice loop
+commands/{stop,stage,preview,lang}.md
+hooks/on_prompt.py              catches "X, stop" in typed or dictated prompts, cuts current speech
+hooks/on_tool.py                reports each read/edit/command to Stage (live cursors)
+hooks/on_notification.py        Lead says when the app needs your permission
+AGENTS.md                       team rules for Cursor, Codex, Gemini CLI and other MCP apps
+server/voice_team/server.py     MCP tools: speak, listen, converse, stop, resume, check_in, focus,
+                                open_stage, team_status, set_language
+server/voice_team/stage.py      Stage web server (stdlib only) + file watcher
 server/voice_team/tts.py        Kokoro / say / OpenAI / ElevenLabs / Sarvam
 server/voice_team/stt.py        faster-whisper / Sarvam
-server/voice_team/audio.py      one speaker queue (agents never talk over each other), earcons, VAD recorder, PTT, barge-in
-server/voice_team/text.py       spoken-summary cleaner, "who is addressed / is it a stop" parser (EN + Hinglish)
-tests/test_text.py              python3 tests/test_text.py
+server/voice_team/audio.py      one speaker queue (no talking over each other), earcons, mic, barge-in
+server/voice_team/text.py       spoken-summary cleaner, "who is addressed / is it a stop" parser
+tests/                          python3 tests/test_text.py && python3 tests/test_stage.py
 ```
-
-Halts and "stop now" signals are plain files in `~/.voice-team/control/`, so hooks, the CLI and the server share them
-without any extra service.
 
 ## Status
 
-Tested in a Linux cloud box (no speakers or mic): all 8 MCP tools over stdio, Kokoro synthesis for all 7 agents in
-English and Hinglish (Whisper read both previews back correctly), the hooks, and the command parser (7 tests).
-Not yet tested on a real Mac: live mic recording, playback, barge-in, push-to-talk, the cloud engines, and a full
-`/voice-team` session with real sub-agents.
+Early but working. Tested end to end in Claude Code: two real runs where the team built and tested small
+Python apps, with all seven voices and live cursors on Stage. Not yet tested by many people on real
+microphones; the MCP setups for apps other than Claude Code are written from each app's docs and haven't all
+been tried. Issues and pull requests welcome.
+
+## License
+
+[MIT](LICENSE). Kokoro voices are Apache 2.0; faster-whisper is MIT.

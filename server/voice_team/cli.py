@@ -7,6 +7,9 @@
   voice-team stop [agent]           halt an agent (or all) from another terminal
   voice-team resume [agent]
   voice-team listen                 record once and print the transcript + parsed command
+  voice-team stage [project_dir]    open the Stage view (live agent cursors + voices) on its own
+  voice-team setup <client>         print the config to add Chorus to another app:
+                                    cursor | vscode | codex | gemini | windsurf | claude-desktop | zed
 """
 from __future__ import annotations
 
@@ -97,6 +100,38 @@ def _doctor():
     print("config:", config.CONFIG_PATH)
 
 
+def _setup(client: str):
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    run = str(root / "bin" / "run-server.sh")
+    agents_md = root / "AGENTS.md"
+    snippets = {
+        "cursor": ("~/.cursor/mcp.json (or .cursor/mcp.json in a project)",
+                   json.dumps({"mcpServers": {"chorus": {"command": run}}}, indent=2)),
+        "vscode": (".vscode/mcp.json (GitHub Copilot agent mode)",
+                   json.dumps({"servers": {"chorus": {"type": "stdio", "command": run}}}, indent=2)),
+        "windsurf": ("~/.codeium/windsurf/mcp_config.json",
+                     json.dumps({"mcpServers": {"chorus": {"command": run}}}, indent=2)),
+        "claude-desktop": ("~/Library/Application Support/Claude/claude_desktop_config.json",
+                           json.dumps({"mcpServers": {"chorus": {"command": run}}}, indent=2)),
+        "gemini": ("~/.gemini/settings.json",
+                   json.dumps({"mcpServers": {"chorus": {"command": run}}}, indent=2)),
+        "zed": ("Zed settings.json",
+                json.dumps({"context_servers": {"chorus": {"command": {"path": run, "args": []}}}}, indent=2)),
+        "codex": ("~/.codex/config.toml", f'[mcp_servers.chorus]\ncommand = "{run}"\nargs = []'),
+    }
+    if client not in snippets:
+        print("usage: voice-team setup <" + "|".join(snippets) + ">")
+        return
+    where, body = snippets[client]
+    print(f"# 1. Add this to {where}\n{body}\n")
+    print(f"# 2. Give the app the team rules: copy {agents_md} into your project as AGENTS.md")
+    print("#    (Cursor: .cursor/rules/chorus.mdc, Gemini CLI: GEMINI.md, Copilot: .github/copilot-instructions.md)")
+    print('# 3. Optional live cursors: set "stage": {"enabled": true} in ~/.voice-team/config.json,')
+    print("#    or run `bin/voice-team stage` in your project.")
+
+
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     cmd = args.pop(0) if args else "help"
@@ -128,6 +163,22 @@ def main(argv=None):
         audio, sr = tts_mod.make(config.load()).synth(agent, text)
         sd.play(audio, sr)
         sd.wait()
+    elif cmd == "stage":
+        from . import events, stage
+
+        root = os.path.abspath(args[0]) if args else events.project_root(os.getcwd())
+        stage.add_root(root)
+        cfg = config.load()
+        url = stage.start(cfg.get("stage", {}).get("port", 7788), open_browser=True)
+        events.emit("lead", "focus", action="read", root=root)
+        print(f"Chorus Stage on {url} for {root}  (Ctrl+C to stop)")
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            pass
+    elif cmd == "setup":
+        _setup(args[0] if args else "")
     elif cmd == "listen":
         from . import audio, stt
         from .text import parse_command

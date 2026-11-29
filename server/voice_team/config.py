@@ -50,6 +50,8 @@ DEFAULTS = {
     "barge_in": False,           # stop speech when mic hears you (use headphones)
     "cursor": True,              # prefix speak() results with a per-agent emoji marker
     "max_spoken_words": 45,
+    # Stage: live view where each agent has its own cursor on the files it reads and edits.
+    "stage": {"enabled": False, "port": 7788, "open_browser": True},
     "kokoro": {
         "model": "kokoro-v1.0.int8.onnx",
         "voices_file": "voices-v1.0.bin",

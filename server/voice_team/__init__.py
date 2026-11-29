@@ -1,2 +1,2 @@
-"""voice-team: voices and ears for a team of Claude Code agents."""
-__version__ = "0.1.0"
+"""Chorus (package voice_team): voices, ears and live cursors for a team of coding agents."""
+__version__ = "0.2.0"

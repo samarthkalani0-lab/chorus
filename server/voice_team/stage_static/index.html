@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chorus · Stage</title>
+<style>
+  :root {
+    --bg: #05060b; --panel: #0b0e17; --panel2: #10141f; --line: #ffffff14; --text: #dfe3ee; --dim: #8a93a8;
+    --lead: #3b82f6; --planner: #22c55e; --coder: #eab308; --reviewer: #a855f7; --tester: #ef4444; --security: #e5e7eb; --docs: #f97316;
+    --lh: 22px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  body::before { content: ""; position: fixed; inset: auto -20% -60% -20%; height: 90%; background: radial-gradient(closest-side, #2f7bff40, transparent); pointer-events: none; }
+  .app { position: relative; display: grid; grid-template-rows: 64px 1fr 74px; grid-template-columns: 250px 1fr 340px; height: 100vh; gap: 12px; padding: 12px; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 0 8px; }
+  .logo { display: flex; align-items: center; gap: 4px; height: 30px; }
+  .logo i { width: 5px; border-radius: 3px; display: block; animation: eq 1.2s ease-in-out infinite; }
+  @keyframes eq { 0%,100% { transform: scaleY(.55) } 50% { transform: scaleY(1) } }
+  .brand { font-weight: 650; font-size: 22px; letter-spacing: -.5px; }
+  .brand small { color: var(--dim); font-weight: 450; font-size: 15px; margin-left: 6px; }
+  .team { margin-left: auto; display: flex; gap: 8px; }
+  .pill { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; transition: border-color .3s, box-shadow .3s, transform .3s; }
+  .pill .dot { width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
+  .pill .st { color: var(--dim); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill.active { border-color: var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 40%, transparent); }
+  .pill.talking { transform: translateY(-2px); }
+  .panel { background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; position: relative; }
+  .panel h3 { margin: 0; padding: 12px 14px 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+  #tree { overflow: auto; padding-bottom: 12px; }
+  .f { display: flex; align-items: center; gap: 8px; padding: 4px 14px; font: 13px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace; color: #c3c9d6; white-space: nowrap; position: relative; }
+  .f.cur { background: #ffffff0d; color: #fff; }
+  .f .marks { margin-left: auto; display: flex; gap: 3px; }
+  .f .marks b { width: 7px; height: 7px; border-radius: 2px; background: var(--c); display: block; }
+  .f.new { animation: newfile 1.2s ease-out; }
+  @keyframes newfile { from { background: #ffffff22 } to { background: transparent } }
+  .editor { display: grid; grid-template-rows: 44px 1fr; }
+  .tabbar { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); font: 13px "JetBrains Mono", ui-monospace, monospace; color: #fff; background: var(--panel2); }
+  .tabbar .who { margin-left: auto; color: var(--dim); font-family: Inter, sans-serif; }
+  #codewrap { position: relative; overflow: hidden; }
+  #code { font-variant-ligatures: none; position: absolute; left: 0; right: 0; top: 0; transition: transform .7s cubic-bezier(.2,.8,.2,1); font: 14px/var(--lh) "JetBrains Mono", ui-monospace, Menlo, monospace; padding: 10px 0 200px; }
+  .ln { display: flex; height: var(--lh); white-space: pre; transition: background .6s; }
+  .ln .n { width: 56px; text-align: right; padding-right: 16px; color: #4b5366; flex: none; }
+  .ln .t { color: #d6dbe6; overflow: hidden; }
+  .ln.hl { background: color-mix(in srgb, var(--c) 18%, transparent); box-shadow: inset 3px 0 0 var(--c); }
+  .kw { color: #c792ea } .str { color: #c3e88d } .com { color: #5f6b85; font-style: italic } .num { color: #f78c6c } .fn { color: #82aaff }
+  .cursor { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transition: transform .75s cubic-bezier(.2,.8,.2,1), opacity .4s; will-change: transform; }
+  .cursor svg { display: block; filter: drop-shadow(0 2px 6px #0008); }
+  .cursor .tag { position: absolute; left: 16px; top: 16px; padding: 4px 10px; border-radius: 8px 8px 8px 2px; background: var(--c); color: #0b0b0b; font: 600 12px/1.2 Inter, sans-serif; white-space: nowrap; box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 45%, transparent); }
+  .cursor .tag em { font-style: normal; font-weight: 500; opacity: .75; margin-left: 4px; }
+  .cursor.typing .tag::after { content: "▍"; margin-left: 4px; animation: blink .7s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0 } }
+  #voices { overflow: hidden; display: flex; flex-direction: column; }
+  #feed { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .bubble { border-radius: 14px; padding: 10px 12px; background: var(--panel2); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); animation: pop .45s cubic-bezier(.2,.9,.3,1.2); }
+  .bubble .h { display: flex; align-items: center; gap: 8px; font-weight: 650; color: var(--c); text-transform: capitalize; font-size: 13px; margin-bottom: 4px; }
+  .bubble .h .wave { display: flex; gap: 2px; align-items: center; height: 14px; }
+  .bubble .h .wave i { width: 3px; border-radius: 2px; background: var(--c); height: 4px; }
+  .bubble.live .h .wave i { animation: w .5s ease-in-out infinite alternate; }
+  @keyframes w { from { height: 3px } to { height: 14px } }
+  .bubble .b { font-size: 14px; line-height: 1.4; color: #eef1f7; }
+  @keyframes pop { from { transform: translateY(-12px) scale(.96); opacity: 0 } }
+  footer { grid-column: 2 / 3; display: flex; align-items: center; gap: 12px; padding: 0 16px; font: 13px "JetBrains Mono", ui-monospace, monospace; }
+  footer .lbl { color: var(--dim); font-family: Inter, sans-serif; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+  #term { flex: 1; color: #cfe3ff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #term b { color: var(--c); }
+  .side-foot { grid-column: 3; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 12px; }
+  .side-foot-l { grid-column: 1; display: flex; align-items: center; padding: 0 14px; color: var(--dim); font-size: 12px; }
+  .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); font-size: 15px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo" id="logo"></div>
+    <div class="brand">chorus <small>stage</small></div>
+    <div class="team" id="team"></div>
+  </header>
+  <section class="panel" id="treePanel"><h3 id="projName">Project</h3><div id="tree"></div></section>
+  <section class="panel editor">
+    <div class="tabbar"><span id="fname">waiting for the team…</span><span class="who" id="fwho"></span></div>
+    <div id="codewrap"><div id="code"></div><div class="empty" id="empty">Ask the team for something.<br>Cursors appear here as agents read and edit files.</div></div>
+  </section>
+  <section class="panel" id="voices"><h3>Voices</h3><div id="feed"></div></section>
+  <div class="side-foot-l" id="clock"></div>
+  <footer class="panel"><span class="lbl">terminal</span><span id="term">—</span></footer>
+  <div class="side-foot">7 agents · 7 voices</div>
+</div>
+<script>
+const AGENTS = ["lead","planner","coder","reviewer","tester","security","docs"];
+const VERB = { read: "reading", edit: "editing", write: "writing", search: "searching", run: "running" };
+const css = (a) => `var(--${a})`;
+const $ = (id) => document.getElementById(id);
+const state = { root: null, files: [], marks: {}, cur: null, lines: [], pos: {}, agentFile: {}, lastAgent: null };
+
+$("logo").innerHTML = AGENTS.map((a, i) => `<i style="background:${css(a)};height:${[14,20,26,30,24,18,12][i]}px;animation-delay:${i*0.12}s"></i>`).join("");
+$("team").innerHTML = AGENTS.map(a => `<div class="pill" id="p-${a}" style="--c:${css(a)}"><span class="dot"></span><span style="text-transform:capitalize">${a}</span><span class="st" id="s-${a}">idle</span></div>`).join("");
+
+// one cursor per agent, living in the code view
+const wrap = $("codewrap");
+const arrow = (a) => `<svg width="22" height="26" viewBox="0 0 22 26"><path d="M2 2 L2 21 L7.5 16 L11 24 L14.5 22.5 L11 15 L19 15 Z" fill="${getComputedStyle(document.documentElement).getPropertyValue('--'+a)}" stroke="#05060b" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+AGENTS.forEach((a, i) => {
+  const el = document.createElement("div");
+  el.className = "cursor"; el.id = "c-" + a; el.style.setProperty("--c", css(a)); el.style.opacity = 0;
+  el.innerHTML = arrow(a) + `<div class="tag">${a}<em id="v-${a}"></em></div>`;
+  wrap.appendChild(el);
+});
+
+const esc = (s) => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const TOK = /(#.*$|\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(def|class|return|if|elif|else|for|while|import|from|as|with|try|except|finally|raise|in|not|and|or|is|None|True|False|const|let|var|function|async|await|export|new|lambda|pass|yield)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)(?=\()/g;
+function hilite(line) {
+  let out = "", last = 0, m;
+  TOK.lastIndex = 0;
+  while ((m = TOK.exec(line))) {
+    out += esc(line.slice(last, m.index));
+    const cls = m[1] ? "com" : m[2] ? "str" : m[3] ? "kw" : m[4] ? "num" : "fn";
+    out += `<span class="${cls}">${esc(m[0])}</span>`;
+    last = m.index + m[0].length;
+    if (m[0].length === 0) TOK.lastIndex++;
+  }
+  return out + esc(line.slice(last));
+}
+const rel = (p) => state.root && p && p.startsWith(state.root) ? p.slice(state.root.length + 1) : (p || "");
+
+async function loadTree() {
+  if (!state.root) return;
+  try {
+    const r = await fetch(`/tree?root=${encodeURIComponent(state.root)}`); if (!r.ok) return;
+    const j = await r.json();
+    const known = new Set(state.files); state.files = j.files;
+    $("projName").textContent = state.root.split("/").pop();
+    $("tree").innerHTML = j.files.map(f => {
+      const m = state.marks[f] || [];
+      return `<div class="f ${state.cur && rel(state.cur) === f ? "cur" : ""} ${known.size && !known.has(f) ? "new" : ""}" data-f="${esc(f)}">${esc(f)}<span class="marks">${m.map(a => `<b style="--c:${css(a)}"></b>`).join("")}</span></div>`;
+    }).join("");
+  } catch (e) {}
+}
+
+async function openFile(path) {
+  try {
+    const r = await fetch(`/file?path=${encodeURIComponent(path)}`); if (!r.ok) return false;
+    const j = await r.json();
+    state.cur = path; state.lines = j.lines;
+    $("empty").style.display = "none";
+    $("fname").textContent = rel(path);
+    $("code").innerHTML = j.lines.map((l, i) => `<div class="ln" id="L${i+1}"><span class="n">${i+1}</span><span class="t">${hilite(l) || " "}</span></div>`).join("");
+    document.querySelectorAll(".f").forEach(el => el.classList.toggle("cur", el.dataset.f === rel(path)));
+    return true;
+  } catch (e) { return false; }
+}
+
+function lh() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lh")); }
+function scrollTo(line) {
+  const h = wrap.clientHeight, y = 10 + (line - 1) * lh();
+  const off = Math.max(0, y - h * 0.38);
+  $("code").style.transform = `translateY(${-off}px)`;
+  return off;
+}
+function placeCursors() {
+  const off = -parseFloat(($("code").style.transform.match(/-?[\d.]+/) || [0])[0]) || 0;
+  AGENTS.forEach((a, i) => {
+    const el = $("c-" + a), p = state.pos[a];
+    if (!p || p.file !== state.cur) { el.style.opacity = 0; return; }
+    const lineLen = (state.lines[p.line - 1] || "").length;
+    const x = 64 + Math.min(lineLen, 60) * 8.4 + 6 + (i % 3) * 6;
+    const y = 10 + (p.line - 1) * lh() - off + 4;
+    el.style.opacity = 1;
+    el.style.transform = `translate(${x}px, ${y}px)`;
+  });
+}
+
+function setStatus(a, text, active) {
+  $("s-" + a).textContent = text;
+  $("p-" + a).classList.toggle("active", !!active);
+}
+
+let fileTimer = null;
+async function onFocus(ev, quick) {
+  const a = ev.agent;
+  if (ev.root && ev.root !== state.root) { state.root = ev.root; if (!quick) await loadTree(); }
+  state.lastAgent = a;
+  AGENTS.forEach(x => $("p-" + x).classList.remove("active"));
+  if (ev.action === "run") {
+    $("term").innerHTML = `<b style="--c:${css(a)}">${a} ▸</b> ${esc(ev.text || "")}`;
+    setStatus(a, "running", true);
+    return;
+  }
+  if (ev.action === "search") { setStatus(a, "searching", true); return; }
+  if (!ev.file) return;
+  const r = rel(ev.file);
+  if (ev.action !== "read") {
+    state.marks[r] = Array.from(new Set([...(state.marks[r] || []), a]));
+  }
+  state.pos[a] = { file: ev.file, line: ev.line || 1, action: ev.action };
+  setStatus(a, `${VERB[ev.action] || ev.action} ${r.split("/").pop()}`, true);
+  $("v-" + a).textContent = VERB[ev.action] || "";
+  $("c-" + a).classList.toggle("typing", ev.action === "edit" || ev.action === "write");
+  $("fwho").innerHTML = `<span style="color:${css(a)};text-transform:capitalize">${a}</span> is ${VERB[ev.action] || ev.action}`;
+  if (quick) return;
+  const opened = await openFile(ev.file);
+  if (!opened) { await loadTree(); return; }
+  scrollTo(ev.line || 1);
+  const row = $("L" + (ev.line || 1));
+  if (row && ev.action !== "read") { row.style.setProperty("--c", css(a)); row.classList.add("hl"); }
+  placeCursors();
+  await loadTree();
+  if (ev.action === "edit" || ev.action === "write") {
+    clearTimeout(fileTimer);
+    fileTimer = setTimeout(async () => {  // the hook fires before the edit lands; show the result
+      if (state.cur !== ev.file) return;
+      await openFile(ev.file);
+      const n = ev.text ? Math.max(1, ev.text.split("\n").length) : 1;
+      for (let k = 0; k < Math.min(n, 40); k++) {
+        const rw = $("L" + ((ev.line || 1) + k)); if (rw) { rw.style.setProperty("--c", css(a)); rw.classList.add("hl"); }
+      }
+      scrollTo(ev.line || 1); placeCursors(); loadTree();
+    }, 1200);
+  }
+}
+
+function onSpeak(ev, quick) {
+  const a = ev.agent;
+  const b = document.createElement("div");
+  b.className = "bubble" + (quick ? "" : " live"); b.style.setProperty("--c", css(a));
+  b.innerHTML = `<div class="h">${a}<span class="wave">${"<i></i>".repeat(7).replace(/<i>/g, (_, k) => `<i style="animation-delay:${Math.random()*0.4}s">`)}</span></div><div class="b">${esc(ev.text || "")}</div>`;
+  const feed = $("feed"); feed.prepend(b);
+  while (feed.children.length > 7) feed.lastChild.remove();
+  if (!quick) {
+    $("p-" + a).classList.add("talking", "active");
+    setTimeout(() => { b.classList.remove("live"); $("p-" + a).classList.remove("talking"); }, (ev.seconds || 3) * 1000);
+  }
+}
+
+const queue = []; let busy = false;
+async function pump() {
+  if (busy) return; busy = true;
+  while (queue.length) {
+    const ev = queue.shift();
+    const quick = !!ev.backlog;
+    if (ev.kind === "focus") await onFocus(ev, quick);
+    else if (ev.kind === "speak") onSpeak(ev, quick);
+  }
+  busy = false;
+}
+function connect() {
+  const es = new EventSource("/events");
+  es.onmessage = (m) => { try { queue.push(JSON.parse(m.data)); pump(); } catch (e) {} };
+  es.onerror = () => { es.close(); setTimeout(connect, 1500); };
+}
+connect();
+window.addEventListener("resize", placeCursors);
+setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }, 1000);
+// after a backlog replay, show the last focused file
+setTimeout(async () => {
+  const last = Object.values(state.pos).pop();
+  if (last && !state.cur) { await openFile(last.file); scrollTo(last.line); placeCursors(); loadTree(); }
+}, 800);
+</script>
+</body>
+</html>
