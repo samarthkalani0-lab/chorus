@@ -45,7 +45,7 @@ locally. Hear them: [English](samples/team-voices-english.mp3) · [Hinglish](sam
 Needs Python 3.10+ on macOS or Linux. [uv](https://docs.astral.sh/uv/) is optional but makes setup faster.
 
 ```bash
-git clone <this repo> chorus && cd chorus
+git clone https://github.com/samarthkalani0-lab/chorus.git chorus && cd chorus
 bin/chorus doctor                  # first run sets up ~/.voice-team/venv and downloads the models
 bin/chorus preview                 # plays all seven voices
 ```
