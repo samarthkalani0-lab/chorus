@@ -46,8 +46,10 @@ def line_of(path: str, needle: str) -> int | None:
 
 def agent_from_hook(data: dict) -> str:
     """Claude Code puts the sub-agent in agent_type ("chorus:tester"); the main session is lead."""
+    from .config import AGENTS
+
     a = (data.get("agent_type") or "").split(":")[-1].lower()
-    return a if a else "lead"
+    return a if a in AGENTS else "lead"  # only known agents: names end up in the Stage page
 
 
 def project_root(cwd: str | None) -> str:

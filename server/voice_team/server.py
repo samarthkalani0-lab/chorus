@@ -282,6 +282,8 @@ def focus(agent: str, file: str = "", action: str = "read", line: int = 1, note:
     file: absolute path or path relative to the project. note: command or search text (optional).
     Claude Code reports this automatically through a hook; other clients should call it."""
     a = _agent(agent)
+    if action not in ("read", "edit", "write", "search", "run"):
+        action = "read"
     root = events.project_root(os.getcwd())
     path = file if (not file or os.path.isabs(file)) else os.path.join(root, file)
     stage.add_root(root)

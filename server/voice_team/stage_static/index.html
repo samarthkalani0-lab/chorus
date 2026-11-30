@@ -109,7 +109,7 @@ AGENTS.forEach((a, i) => {
   wrap.appendChild(el);
 });
 
-const esc = (s) => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TOK = /(#.*$|\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(def|class|return|if|elif|else|for|while|import|from|as|with|try|except|finally|raise|in|not|and|or|is|None|True|False|const|let|var|function|async|await|export|new|lambda|pass|yield)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)(?=\()/g;
 function hilite(line) {
   let out = "", last = 0, m;
@@ -281,6 +281,8 @@ async function pump() {
   if (busy) return; busy = true;
   while (queue.length) {
     const ev = queue.shift();
+    if (!AGENTS.includes(ev.agent)) ev.agent = "lead";            // never render unknown names as HTML
+    if (ev.action && !(ev.action in VERB)) ev.action = "read";
     const stale = ev.kind === "focus" && queue.some((q) => q.kind === "focus" && q.agent === ev.agent);
     const quick = !!ev.backlog || stale;
     if (ev.kind === "focus") await onFocus(ev, quick);
