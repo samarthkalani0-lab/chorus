@@ -8,6 +8,7 @@
   :root {
     --bg: #05060b; --panel: #0b0e17; --panel2: #10141f; --line: #ffffff14; --text: #dfe3ee; --dim: #8a93a8;
     --lead: #3b82f6; --planner: #22c55e; --coder: #eab308; --reviewer: #a855f7; --tester: #ef4444; --security: #e5e7eb; --docs: #f97316;
+    --architect: #b45309; --frontend: #38bdf8; --backend: #10b981; --database: #a16207; --api: #d946ef; --devops: #64748b; --debugger: #f43f5e; --performance: #facc15; --accessibility: #2dd4bf; --refactorer: #818cf8; --dependencies: #fb923c; --localizer: #f472b6; --release: #84cc16;
     --lh: 22px;
   }
   * { box-sizing: border-box; }
@@ -20,7 +21,10 @@
   @keyframes eq { 0%,100% { transform: scaleY(.55) } 50% { transform: scaleY(1) } }
   .brand { font-weight: 650; font-size: 22px; letter-spacing: -.5px; }
   .brand small { color: var(--dim); font-weight: 450; font-size: 15px; margin-left: 6px; }
-  .team { margin-left: auto; display: flex; gap: 8px; }
+  .team { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 70%; }
+  /* twenty agents: idle ones shrink to a dot (name on hover), working ones show name and status */
+  .pill:not(.active) { padding: 7px; }
+  .pill:not(.active) > span:not(.dot) { display: none; }
   .pill { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; transition: border-color .3s, box-shadow .3s, transform .3s; }
   .pill .dot { width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
   .pill .st { color: var(--dim); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -87,17 +91,18 @@
   <section class="panel" id="voices"><h3>Voices</h3><div id="feed"></div></section>
   <div class="side-foot-l" id="clock"></div>
   <footer class="panel"><span class="lbl">terminal</span><span id="term">—</span></footer>
-  <div class="side-foot">7 agents · 7 voices</div>
+  <div class="side-foot" id="count"></div>
 </div>
 <script>
-const AGENTS = ["lead","planner","coder","reviewer","tester","security","docs"];
+const AGENTS = ["lead","planner","coder","reviewer","tester","security","docs","architect","frontend","backend","database","api","devops","debugger","performance","accessibility","refactorer","dependencies","localizer","release"];
 const VERB = { read: "reading", edit: "editing", write: "writing", search: "searching", run: "running" };
 const css = (a) => a === "you" ? "#ff9f1c" : `var(--${a})`;
 const $ = (id) => document.getElementById(id);
+$("count").textContent = `${AGENTS.length} agents · ${AGENTS.length} voices`;
 const state = { root: null, files: [], marks: {}, cur: null, lines: [], pos: {}, agentFile: {}, lastAgent: null };
 
-$("logo").innerHTML = AGENTS.map((a, i) => `<i style="background:${css(a)};height:${[14,20,26,30,24,18,12][i]}px;animation-delay:${i*0.12}s"></i>`).join("");
-$("team").innerHTML = AGENTS.map(a => `<div class="pill" id="p-${a}" style="--c:${css(a)}"><span class="dot"></span><span style="text-transform:capitalize">${a}</span><span class="st" id="s-${a}">idle</span></div>`).join("");
+$("logo").innerHTML = AGENTS.slice(0, 7).map((a, i) => `<i style="background:${css(a)};height:${[14,20,26,30,24,18,12][i]}px;animation-delay:${i*0.12}s"></i>`).join("");
+$("team").innerHTML = AGENTS.map(a => `<div class="pill" id="p-${a}" title="${a}" style="--c:${css(a)}"><span class="dot"></span><span style="text-transform:capitalize">${a}</span><span class="st" id="s-${a}">idle</span></div>`).join("");
 
 // one cursor per agent, living in the code view
 const wrap = $("codewrap");

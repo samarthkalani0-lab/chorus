@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from .config import AGENTS, ALIASES
+from .config import AGENTS, ALIASES, VERB_ALIASES
 
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 
@@ -75,18 +75,22 @@ def parse_command(text: str) -> dict:
     n = _norm(text)
     words = n.split()
     head = " ".join(words[:6])  # names are normally said up front
-    to = []
+    matched = {}
     for agent in AGENTS:
         if agent == "lead":
             continue
         for alias in ALIASES[agent]:
             if _contains(head, alias):
-                # "test" / "review" / "plan" / "doc" are also ordinary verbs; only count them as names
+                # "test" / "review" / "debug" ... are also ordinary words; only count them as names
                 # when they are the first word ("test, stop") to avoid "run the test" -> tester.
-                if alias in ("test", "review", "plan", "doc", "dev") and not n.startswith(alias):
+                if alias in VERB_ALIASES and not _contains(" ".join(words[:1]), alias):
                     continue
-                to.append(agent)
+                matched[agent] = alias
                 break
+    # Drop a match that is only part of another agent's longer name: "dev ops, stop" is devops,
+    # not coder ("dev") as well.
+    to = [a for a, al in matched.items()
+          if not any(o != a and al != ol and _contains(ol, al) for o, ol in matched.items())]
     lead_called = any(_contains(head, a) for a in ALIASES["lead"])
     # "all" aliases: used to mean everyone (sab, सब, everyone, team, सब लोग)
     all_aliases = ["all", "everyone", "sab", "सब", "sab log", "सब लोग", "team", "टीम"]

@@ -72,7 +72,10 @@ def earcon(agent: str, sr: int = 24000) -> np.ndarray:
 
 
 # Per-agent emoji markers; server.speak() prefixes its result with one when cursor is True
-CURSOR_MARKERS = {"lead": "🟦", "planner": "🟩", "coder": "🟨", "reviewer": "🟪", "tester": "🟥", "security": "⬜", "docs": "🟧"}
+CURSOR_MARKERS = {"lead": "🟦", "planner": "🟩", "coder": "🟨", "reviewer": "🟪", "tester": "🟥", "security": "⬜", "docs": "🟧",
+                  "architect": "🟫", "frontend": "🔵", "backend": "🟢", "database": "🟤", "api": "🟣",
+                  "devops": "⬛", "debugger": "🔴", "performance": "🟡", "accessibility": "⚪",
+                  "refactorer": "🔷", "dependencies": "🔶", "localizer": "🟠", "release": "⚫"}
 
 
 # Demo recording: set VOICE_TEAM_RECORD_DIR to save every spoken line as a WAV plus a
