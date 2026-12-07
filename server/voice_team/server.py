@@ -56,7 +56,9 @@ def _agent(name: str) -> str:
 @mcp.tool()
 def speak(agent: str, text: str, wait: bool = False) -> str:
     """Say a SHORT line out loud in this agent's own voice. Use for status, handoffs and summaries,
-    never for code. agent: lead | planner | coder | reviewer | tester | security | docs.
+    never for code. agent: lead | planner | coder | reviewer | tester | security | docs | architect | frontend |
+    backend | database | api | devops | debugger | performance | accessibility | refactorer |
+    dependencies | localizer | release.
     Keep it to one or two sentences; long text is trimmed and the rest stays on screen."""
     a = _agent(agent)
     if a != "lead" and audio.halted(a):

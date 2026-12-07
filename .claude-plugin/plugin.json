@@ -1,7 +1,7 @@
 {
   "name": "chorus",
-  "version": "0.2.0",
-  "description": "Chorus: a team of seven coding agents you talk to by voice. Each answers in its own voice, hands off out loud, stops when you call it by name, and shows its own live cursor on Stage. Local Kokoro TTS + Whisper STT, Hinglish support. Also works in Cursor, Codex, Gemini CLI and VS Code via MCP.",
+  "version": "0.3.0",
+  "description": "Chorus: a team of twenty coding agents you talk to by voice: a core seven plus thirteen specialists. Each answers in its own voice, hands off out loud, stops when you call it by name, and shows its own live cursor on Stage. Local Kokoro TTS + Whisper STT, Hinglish support. Also works in Cursor, Codex, Gemini CLI and VS Code via MCP.",
   "author": {
     "name": "Jitendra"
   },

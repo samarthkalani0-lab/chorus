@@ -1,6 +1,6 @@
 # Chorus
 
-**Your coding team, out loud.** Seven AI coding agents you talk to by voice. Each one answers in its own
+**Your coding team, out loud.** Twenty AI coding agents you talk to by voice: a core seven plus thirteen specialists. Each one answers in its own
 voice, hands off to the next out loud, stops when you call it by name, and has its own live cursor so you
 can watch where it's working.
 
@@ -18,6 +18,22 @@ expense splitter, with 16 passing tests.*
 | Tester | runs and writes tests | am_puck | hm_psi + am_puck blend |
 | Security | secrets, injection, auth, dependencies, read-only | am_onyx | hm_omega + am_onyx blend |
 | Docs | README, comments, changelog | af_nova | hf_beta + af_nova blend |
+| Architect | designs new systems before anyone builds, read-only | bm_lewis | hm_omega + bm_lewis blend |
+| Frontend | UI components, styling, client state | af_bella | hf_alpha + af_bella blend |
+| Backend | server logic, services, jobs | am_adam | hm_psi + am_adam blend |
+| Database | schemas, migrations, queries | bm_daniel | hm_omega + bm_daniel blend |
+| API | endpoint design and contracts | af_sarah | hf_beta + af_sarah blend |
+| DevOps | CI, Docker, deploy config | am_eric | hm_psi + am_eric blend |
+| Debugger | reproduces crashes and finds the root cause | am_fenrir | hm_omega + am_fenrir blend |
+| Performance | measures, then speeds things up | af_jessica | hf_alpha + af_jessica blend |
+| Accessibility | keyboard, screen reader and contrast checks | af_river | hf_beta + af_river blend |
+| Refactorer | cleanup with no behaviour change | am_liam | hm_psi + am_liam blend |
+| Dependencies | upgrades, audits, lockfiles | bf_lily | hf_alpha + bf_lily blend |
+| Localizer | translations, i18n, Hinglish copy | bf_isabella | hf_beta + bf_isabella blend |
+| Release | version, changelog, release notes | af_kore | hf_alpha + af_kore blend |
+
+Lead keeps the core seven on every task and calls a specialist in only when the work needs one, with at most
+three agents working at once.
 
 Voices come from [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), which ships 54 voices and runs
 locally. Hear them: [English](samples/team-voices-english.mp3) · [Hinglish](samples/team-voices-hinglish.mp3).
@@ -47,7 +63,7 @@ Needs Python 3.10+ on macOS or Linux. [uv](https://docs.astral.sh/uv/) is option
 ```bash
 git clone https://github.com/samarthkalani0-lab/chorus.git chorus && cd chorus
 bin/chorus doctor                  # first run sets up ~/.voice-team/venv and downloads the models
-bin/chorus preview                 # plays all seven voices
+bin/chorus preview                 # plays all twenty voices
 ```
 
 > **First run takes 2 to 3 minutes.** `doctor` downloads the voice model (Kokoro, ~120 MB, checksum-verified)
@@ -74,7 +90,7 @@ bin/chorus setup cursor      # or: vscode | codex | gemini | windsurf | zed | cl
 ```
 
 It prints the exact config to paste. Then copy [`AGENTS.md`](AGENTS.md) into your project: it's the team
-rules any app can follow. If the app has no sub-agents, one assistant plays all seven roles.
+rules any app can follow. If the app has no sub-agents, one assistant plays all twenty roles.
 
 macOS asks for microphone access the first time Chorus listens. The Whisper model (`small`, ~460 MB)
 downloads on first listen; for Hindi-heavy speech set `"stt": {"model": "medium"}`.
@@ -107,7 +123,7 @@ other hostnames.
 }
 ```
 
-- Cloud voices: `"engine": "sarvam"` + `SARVAM_API_KEY` (seven bulbul speakers mapped), `"openai"` +
+- Cloud voices: `"engine": "sarvam"` + `SARVAM_API_KEY` (seven bulbul speakers shared across the twenty agents; earcons tell them apart), `"openai"` +
   `OPENAI_API_KEY`, or `"elevenlabs"` + `ELEVENLABS_API_KEY` with voice IDs under `elevenlabs.voices`.
 - Change any agent's voice: `"kokoro": {"voices": {"en": {"tester": {"voice": "am_fenrir", "speed": 1.1}}}}`.
   Blend two voices with `"a:b:0.6"`.

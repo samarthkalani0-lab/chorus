@@ -17,7 +17,11 @@ INBOX_DIR = HOME / "inbox"
 MODELS_DIR = HOME / "models"
 CONFIG_PATH = HOME / "config.json"
 
-AGENTS = ["lead", "planner", "coder", "reviewer", "tester", "security", "docs"]
+# The core seven, then thirteen specialists Lead calls in when the work needs them.
+CORE = ["lead", "planner", "coder", "reviewer", "tester", "security", "docs"]
+SPECIALISTS = ["architect", "frontend", "backend", "database", "api", "devops", "debugger",
+               "performance", "accessibility", "refactorer", "dependencies", "localizer", "release"]
+AGENTS = CORE + SPECIALISTS
 
 # Names people actually say, including Hindi / Hinglish forms and common mishearings.
 ALIASES = {
@@ -28,12 +32,30 @@ ALIASES = {
     "tester": ["tester", "testa", "fester", "taster", "test", "टेस्टर"],
     "security": ["security", "secure", "sec", "सिक्योरिटी"],
     "docs": ["docs", "doc", "documentation", "writer", "डॉक्स"],
+    "architect": ["architect", "architecture", "arkitect", "आर्किटेक्ट"],
+    "frontend": ["frontend", "front end", "front-end", "ui", "फ्रंटएंड"],
+    "backend": ["backend", "back end", "back-end", "server", "बैकएंड"],
+    "database": ["database", "data base", "db", "dba", "डेटाबेस"],
+    "api": ["api", "a p i", "api designer", "एपीआई"],
+    "devops": ["devops", "dev ops", "ops", "infra", "डेवऑप्स"],
+    "debugger": ["debugger", "debug", "bug hunter", "डीबगर"],
+    "performance": ["performance", "perf", "speed", "परफॉर्मेंस"],
+    "accessibility": ["accessibility", "a11y", "access", "एक्सेसिबिलिटी"],
+    "refactorer": ["refactorer", "refactor", "cleanup", "रिफैक्टर"],
+    "dependencies": ["dependencies", "deps", "dependency", "packages", "डिपेंडेंसी"],
+    "localizer": ["localizer", "localiser", "localization", "translator", "i18n", "लोकलाइज़र"],
+    "release": ["release", "release manager", "shipper", "रिलीज़"],
 }
 
-# Kokoro v1.0 ships 54 voices (verified). English mode: seven clearly different voices.
+# Aliases that are also ordinary words: only treated as a name when they are the first word
+# ("debug, stop") so "run the debug build" or "speed it up" don't call an agent.
+VERB_ALIASES = ("test", "review", "plan", "doc", "dev", "debug", "speed", "access", "refactor",
+                "release", "server", "ops", "ui", "cleanup", "packages")
+
+# Kokoro v1.0 ships 54 voices (verified). English mode: twenty clearly different voices.
 # Hindi/Hinglish mode: Kokoro has 4 Hindi voices (hf_alpha, hf_beta, hm_omega, hm_psi);
-# the other three agents get a Hindi voice blended with an English one ("a:b:weight")
-# plus a different speed, so all seven still sound distinct.
+# the other sixteen agents get a Hindi voice blended with a different English one ("a:b:weight")
+# plus a different speed, so all twenty still sound distinct.
 DEFAULTS = {
     "engine": "kokoro",          # kokoro | openai | elevenlabs | sarvam | say
     "language": "en",            # en | hinglish | hi
@@ -64,6 +86,19 @@ DEFAULTS = {
                 "tester":   {"voice": "am_puck",    "speed": 1.1},
                 "security": {"voice": "am_onyx",    "speed": 0.95},
                 "docs":     {"voice": "af_nova",    "speed": 1.0},
+                "architect":     {"voice": "bm_lewis",    "speed": 0.95},
+                "frontend":      {"voice": "af_bella",    "speed": 1.05},
+                "backend":       {"voice": "am_adam",     "speed": 1.0},
+                "database":      {"voice": "bm_daniel",   "speed": 1.0},
+                "api":           {"voice": "af_sarah",    "speed": 1.0},
+                "devops":        {"voice": "am_eric",     "speed": 1.05},
+                "debugger":      {"voice": "am_fenrir",   "speed": 1.0},
+                "performance":   {"voice": "af_jessica",  "speed": 1.1},
+                "accessibility": {"voice": "af_river",    "speed": 1.0},
+                "refactorer":    {"voice": "am_liam",     "speed": 1.0},
+                "dependencies":  {"voice": "bf_lily",     "speed": 1.0},
+                "localizer":     {"voice": "bf_isabella", "speed": 1.0},
+                "release":       {"voice": "af_kore",     "speed": 1.0},
             },
             "hi": {
                 "lead":     {"voice": "hf_alpha", "speed": 1.0},
@@ -73,26 +108,61 @@ DEFAULTS = {
                 "tester":   {"voice": "hm_psi:am_puck:0.6",   "speed": 1.15},
                 "security": {"voice": "hm_omega:am_onyx:0.6", "speed": 0.9},
                 "docs":     {"voice": "hf_beta:af_nova:0.6",  "speed": 1.05},
+                "architect":     {"voice": "hm_omega:bm_lewis:0.6",    "speed": 0.95},
+                "frontend":      {"voice": "hf_alpha:af_bella:0.6",    "speed": 1.1},
+                "backend":       {"voice": "hm_psi:am_adam:0.6",       "speed": 1.0},
+                "database":      {"voice": "hm_omega:bm_daniel:0.6",   "speed": 1.05},
+                "api":           {"voice": "hf_beta:af_sarah:0.6",     "speed": 0.95},
+                "devops":        {"voice": "hm_psi:am_eric:0.6",       "speed": 1.1},
+                "debugger":      {"voice": "hm_omega:am_fenrir:0.6",   "speed": 1.0},
+                "performance":   {"voice": "hf_alpha:af_jessica:0.6",  "speed": 1.15},
+                "accessibility": {"voice": "hf_beta:af_river:0.6",     "speed": 1.0},
+                "refactorer":    {"voice": "hm_psi:am_liam:0.6",       "speed": 0.95},
+                "dependencies":  {"voice": "hf_alpha:bf_lily:0.6",     "speed": 1.0},
+                "localizer":     {"voice": "hf_beta:bf_isabella:0.6",  "speed": 1.05},
+                "release":       {"voice": "hf_alpha:af_kore:0.6",     "speed": 0.95},
             },
         },
     },
+    # Cloud and macOS engines have fewer voices than twenty agents, so some specialists share a
+    # voice with a core agent they rarely work alongside. Earcons still tell them apart.
     "openai": {"model": "gpt-4o-mini-tts", "voices": {
         "lead": "coral", "planner": "sage", "coder": "echo", "reviewer": "shimmer",
-        "tester": "fable", "security": "onyx", "docs": "nova"}},
+        "tester": "fable", "security": "onyx", "docs": "nova",
+        "architect": "ash", "frontend": "ballad", "backend": "verse", "database": "alloy",
+        "api": "marin", "devops": "cedar", "debugger": "onyx", "performance": "fable",
+        "accessibility": "shimmer", "refactorer": "echo", "dependencies": "sage",
+        "localizer": "coral", "release": "nova"}},
     "elevenlabs": {"model": "eleven_multilingual_v2", "voices": {
         # Fill in voice IDs from your ElevenLabs voice library.
-        "lead": "", "planner": "", "coder": "", "reviewer": "", "tester": "", "security": "", "docs": ""}},
+        a: "" for a in ["lead", "planner", "coder", "reviewer", "tester", "security", "docs",
+                        "architect", "frontend", "backend", "database", "api", "devops", "debugger",
+                        "performance", "accessibility", "refactorer", "dependencies", "localizer",
+                        "release"]}},
     "sarvam": {"model": "bulbul:v2", "language_code": "hi-IN", "voices": {
         "lead": "anushka", "planner": "abhilash", "coder": "karun", "reviewer": "manisha",
-        "tester": "hitesh", "security": "arya", "docs": "vidya"}},
+        "tester": "hitesh", "security": "arya", "docs": "vidya",
+        "architect": "abhilash", "frontend": "manisha", "backend": "karun", "database": "hitesh",
+        "api": "vidya", "devops": "karun", "debugger": "arya", "performance": "anushka",
+        "accessibility": "vidya", "refactorer": "abhilash", "dependencies": "manisha",
+        "localizer": "anushka", "release": "arya"}},
     "say": {"voices": {  # macOS built-in fallback, zero download
         "lead": "Samantha", "planner": "Daniel", "coder": "Rishi", "reviewer": "Karen",
-        "tester": "Fred", "security": "Ralph", "docs": "Moira"}},
+        "tester": "Fred", "security": "Ralph", "docs": "Moira",
+        "architect": "Albert", "frontend": "Tessa", "backend": "Aman", "database": "Junior",
+        "api": "Kathy", "devops": "Tara", "debugger": "Ralph", "performance": "Fred",
+        "accessibility": "Karen", "refactorer": "Daniel", "dependencies": "Moira",
+        "localizer": "Tara", "release": "Samantha"}},
 }
 
 # Earcon pitch (Hz) per agent: a 120 ms two-note blip, so you know who is about to talk.
+# Every agent has a different pair, so voices shared on cloud engines are still distinguishable.
 EARCONS = {"lead": (660, 880), "planner": (523, 659), "coder": (440, 554), "reviewer": (587, 740),
-           "tester": (784, 988), "security": (330, 262), "docs": (698, 880)}
+           "tester": (784, 988), "security": (330, 262), "docs": (698, 880),
+           "architect": (392, 523), "frontend": (880, 1047), "backend": (349, 440),
+           "database": (294, 392), "api": (740, 988), "devops": (415, 554), "debugger": (622, 466),
+           "performance": (932, 1175), "accessibility": (554, 698), "refactorer": (466, 587),
+           "dependencies": (370, 494), "localizer": (831, 659), "release": (523, 1047)}
 
 
 def _merge(base: dict, over: dict) -> dict:
